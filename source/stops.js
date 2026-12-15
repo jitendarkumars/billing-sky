@@ -5,6 +5,9 @@ const ST_COL = { p: [0.90, 0.58, 0.46], b: [0.42, 0.58, 0.82], g: [0.86, 0.70, 0
 const ST_TOWN = { p: [[0.90, 0.58, 0.46], [0.86, 0.50, 0.40], [0.93, 0.66, 0.52]], b: [[0.38, 0.55, 0.82], [0.48, 0.64, 0.88], [0.32, 0.48, 0.76], [0.92, 0.91, 0.88]], g: [[0.87, 0.72, 0.46], [0.82, 0.66, 0.42], [0.90, 0.77, 0.54]], w: [[0.95, 0.94, 0.90], [0.91, 0.88, 0.80], [0.96, 0.90, 0.78]],
   r: [[0.72, 0.42, 0.32], [0.80, 0.56, 0.44], [0.90, 0.80, 0.66]], m: [[0.95, 0.85, 0.55], [0.60, 0.80, 0.90], [0.95, 0.70, 0.70], [0.75, 0.90, 0.70], [0.96, 0.95, 0.92], [0.92, 0.62, 0.42]], h: [[0.66, 0.62, 0.55], [0.90, 0.88, 0.82], [0.58, 0.66, 0.60]], t: [[0.74, 0.58, 0.42], [0.82, 0.70, 0.52], [0.66, 0.50, 0.36]] };
 const ST_FLAGS = [[0.2, 0.4, 0.85], [0.95, 0.95, 0.95], [0.85, 0.15, 0.12], [0.15, 0.6, 0.3], [0.95, 0.8, 0.15]], ST_ROCK = { r: [0.62, 0.34, 0.24], g: [0.60, 0.50, 0.38], t: [0.40, 0.38, 0.34], m: [0.58, 0.52, 0.46] };
+// cars, buses and autos stand on the ground under their wheels, not on the stop's level pad (on a pass the
+// land falls away past the pad, and a row of jeeps once hung 8 m up at Khardung La), and never park on the road itself
+const ST_ROADCAR = { taxi: 1, auto: 1, bus: 1, truck: 1, jeeptop: 1 };
 // the tools for one stop: everything in its own frame (u across, dy above its ground, v toward the front)
 function stopKit(put, q) {
   const S = SITES[q.si], X = S.cx + q.ox, Z = S.cz + q.oz, T = tframe(X, Z, q.f), Y = q.kind === 'highbridge' ? terrainHeight(q.x, q.z) : terrainHeight(X, Z), rnd = makeRng(q.lat * 3.7 + q.lon * 1.3);
@@ -15,7 +18,7 @@ function stopKit(put, q) {
   K.chh = (u, dy, v, s, c, cap) => { const p = T(u, v); chhatri(put, p[0], Y + dy, p[1], s, c, cap); };
   K.min = (u, v, r, h, c, cap) => { const p = T(u, v); minaret(put, p[0], Y - 0.5, p[1], r, h, c, cap); };
   K.arch = (u, dy, v, w, h, c, turn) => { const p = T(u, v); arch(put, p[0], Y + dy, p[1], q.f + (turn || 0), w, h, 0.8, c); };
-  K.mdl = (n, u, dy, v, sx, sy, sz, c, turn) => { const p = T(u, v); if ((n === 'rock' || n === 'stupa') && dy < 9 && roadDist(p[0], p[1]) < Math.max(sx, sz) * 0.5 + ROAD_W) return 0; return mdlAdd(n, p[0], Y + dy, p[1], sx, sy, sz, q.f + (turn || 0), c || WHITE3); };
+  K.mdl = (n, u, dy, v, sx, sy, sz, c, turn) => { const p = T(u, v); if (ST_ROADCAR[n] && dy === 0) { if (roadDist(p[0], p[1]) < ROAD_W + 1.5) return 0; dy = terrainHeight(p[0], p[1]) - Y; } if ((n === 'rock' || n === 'stupa') && dy < 9 && roadDist(p[0], p[1]) < Math.max(sx, sz) * 0.5 + ROAD_W) return 0; return mdlAdd(n, p[0], Y + dy, p[1], sx, sy, sz, q.f + (turn || 0), c || WHITE3); };
   K.tree = (u, v, kind, h) => { const p = T(u, v); if (!siteWater(p[0], p[1])) stTree(put, p[0], p[1], kind, h || 7 + rnd() * 5, rnd); };
   K.oct = (u, dy, v, r, h, c) => { K.box(u, dy, v, r * 1.85, h, r * 1.85, c); K.box(u, dy, v, r * 1.85, h, r * 1.85, c, 0, Math.PI / 4); };   // a round tower or drum
   K.tower = (u, dy, v, r, h, c) => { K.oct(u, dy, v, r, h, c); K.oct(u, dy + h, v, r * 1.12, 1.6, mul(c, 0.92)); };
@@ -326,13 +329,19 @@ function stCliff(K, c, W, H) {   // a rock face across the back in broken beds, 
 }
 
 // ---- towns, roadsides and causeways ----
-const STOP_USED = new Map();   // what is built already, by 12 m squares, so houses and trees never stand in anything
+const STOP_USED = new Set();   // what is built already, by 12 m squares, so houses and trees never stand in anything
 const stKey = (x, z) => Math.round(x / 12) * 100003 + Math.round(z / 12);
-function stMark(x, z, r) { for (let i = -Math.ceil(r / 12); i <= Math.ceil(r / 12); i++) for (let j = -Math.ceil(r / 12); j <= Math.ceil(r / 12); j++) STOP_USED.set(stKey(x + i * 12, z + j * 12), 1); }
+function stMark(x, z, r) { const n = Math.ceil(r / 12); for (let i = -n; i <= n; i++) { const a = Math.round((x + i * 12) / 12) * 100003; for (let j = -n; j <= n; j++) STOP_USED.add(a + Math.round((z + j * 12) / 12)); } }
+let ST_HUBS = null, ST_HUBN = -1;   // the hubs of each site (a site's land ends kilometres before the next one's hubs)
+function stHubs(x, z) {
+  if (x > -80000) return HUBS;
+  if (ST_HUBN !== HUBS.length) { ST_HUBN = HUBS.length; ST_HUBS = SITES.map(() => []); for (const b of HUBS) if (b.x < -80000) ST_HUBS[siteIdx(b.x, b.z)].push(b); }
+  return ST_HUBS[siteIdx(x, z)];
+}
 function stFree(x, z, road, rise) {   // rise: how many metres the ground may climb in 6 (trees stand on steeper ground than houses)
   if (STOP_USED.has(stKey(x, z)) || roadDist(x, z) < (road || 10) || siteWater(x, z) || siteWater(x + 8, z) || siteWater(x, z + 8) || siteWater(x - 8, z) || siteWater(x, z - 8)) return false;
   const h = terrainHeight(x, z), m = rise || 1.9; if (Math.abs(terrainHeight(x + 6, z) - h) > m || Math.abs(terrainHeight(x, z + 6) - h) > m) return false;
-  for (const b of HUBS) if (Math.abs(b.x - x) < 125 && Math.abs(b.z - z) < (b.kind === HUB.AIR ? 480 : b.kind === HUB.RAIL ? 200 : 60)) return false;
+  for (const b of stHubs(x, z)) if (Math.abs(b.x - x) < 125 && Math.abs(b.z - z) < (b.kind === HUB.AIR ? 480 : b.kind === HUB.RAIL ? 200 : 60)) return false;
   return true;
 }
 const ST_BIG = new Set(['haveli', 'market', 'towers', 'flatfort', 'mosque', 'station']);
@@ -377,27 +386,29 @@ function openCountry(put, S) {
 }
 // last of all, the roads themselves: small things standing on the tarmac are cleared away, and where a road crosses water or
 // a low platform it runs on a deck that climbs no more than 12 cm a metre, with parapets over the water
-function roadWorks(put, R) {
+function roadWorks(put, R) { runAll(roadWorksJob(put, R)); }
+function* roadWorksJob(put, R) {
   const big = new Map(), all = R.slice(), K = (x, z) => Math.floor(x / 128) * 100003 + Math.floor(z / 128); let n = 0;
   const on = (b, x, z, m) => { const dx = x - b[0], dz = z - b[2], c = Math.cos(b[6]), s = Math.sin(b[6]); return Math.abs(dx * c + dz * s) < b[3] / 2 + m && Math.abs(-dx * s + dz * c) < b[5] / 2 + m; };
-  for (const b of all) {
-    let keep = true; const x = b[0], z = b[2], L = Math.max(b[3], b[5]);
+  yield* slices(all.length, 12000, (q, e) => { for (; q < e; q++) {
+    const b = all[q]; let keep = true; const x = b[0], z = b[2], L = Math.max(b[3], b[5]);
     if (x < -80000 && b[10] < 2.5) {
       if (L < 47) {
         const r = Math.hypot(b[3], b[5]) / 2 + ROAD_W;
+        if (roadDist(x, z) >= r + 0.5) { R[n++] = b; continue; }   // most boxes are nowhere near a road: the ground under them need not be measured
         const c0 = Math.cos(b[6]), s0 = Math.sin(b[6]); let lo = terrainHeight(x, z);   // the lowest ground under it: on a slope a box can stand proud on its downhill side
         for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const ux = u * b[3] / 2, vz = v * b[5] / 2; lo = Math.min(lo, terrainHeight(x + ux * c0 - vz * s0, z + ux * s0 + vz * c0)); }
-        if (roadDist(x, z) < r + 0.5 && b[1] < terrainHeight(x, z) + 9 && b[1] + b[4] > lo + 0.2) {   // walk its outline and middle: is any of it on the road?
+        if (b[1] < terrainHeight(x, z) + 9 && b[1] + b[4] > lo + 0.2) {   // walk its outline and middle: is any of it on the road?
           const c = Math.cos(b[6]), s = Math.sin(b[6]), nu = Math.max(1, Math.ceil(b[3] / 3)), nv = Math.max(1, Math.ceil(b[5] / 3));
           for (let i = 0; i <= nu && keep; i++) for (let j = 0; j <= nv; j++) { const u = (i / nu - 0.5) * b[3], v = (j / nv - 0.5) * b[5]; if (roadDist(x + u * c - v * s, z + u * s + v * c) < ROAD_W + 0.3) { keep = false; break; } }
         }
       } else if (b[10] < 0.5) { const r = Math.hypot(b[3], b[5]) / 2 + 2; for (let i = Math.floor((x - r) / 128); i <= Math.floor((x + r) / 128); i++) for (let j = Math.floor((z - r) / 128); j <= Math.floor((z + r) / 128); j++) { const k = i * 100003 + j, l = big.get(k); if (l) l.push(b); else big.set(k, [b]); } }
     }
     if (keep) R[n++] = b;
-  }
-  R.length = n; mdlPrune(R, all);
+  } });
+  R.length = n; mdlPrune(R, all); yield;
   const STEP = 5, ends = new Map(), lines = [], key = p => Math.round(p[0]) + ',' + Math.round(p[1]), down = (h, g, d) => h - d * (h > g + 4 ? 0.28 : 0.12);   // high over a drop the deck comes down faster
-  for (const S of SITES) for (const L of ROADS[S.i]) {
+  for (const S of SITES) { yield; for (const L of ROADS[S.i]) {
     const P = []; for (let i = 0; i < L.length - 1; i++) { const [ax, az] = L[i], [bx, bz] = L[i + 1], l = Math.hypot(bx - ax, bz - az), m = Math.max(1, Math.round(l / STEP)); for (let k = 0; k < m; k++) P.push([ax + (bx - ax) * k / m, az + (bz - az) * k / m]); } P.push(L[L.length - 1]);
     const N = P.length, g = P.map(p => terrainHeight(p[0], p[1])), h = g.slice(), at = new Float64Array(N), wet = new Uint8Array(N), top = new Float64Array(N);
     for (let i = 0; i < N; i++) { const [x, z] = P[i]; if (i) at[i] = at[i - 1] + Math.hypot(x - P[i - 1][0], z - P[i - 1][1]); wet[i] = siteWater(x, z) ? 1 : 0; }
@@ -406,31 +417,35 @@ function roadWorks(put, R) {
       if (wet[i]) { if (Math.abs(g[Math.min(N - 1, i + 1)] - g[Math.max(0, i - 1)]) < 4) h[i] = Math.max(h[i], g[i] + 1.5); else wet[i] = 0; }   // (a steep bank is not the water)
       for (const b of big.get(K(x, z)) || []) { const t = b[1] + b[4]; if (t > h[i] + 0.1 && t < g[i] + 4.3 && b[1] < g[i] + 0.8 && on(b, x, z, STEP / 2)) { h[i] = t; top[i] = on(b, x, z, 0) ? t : 0; } } }
     lines.push([P, N, g, h, at, wet, top]);
-  }
+  } }
   const spot = new Map(), SK = (x, z) => Math.floor(x / 11) * 100003 + Math.floor(z / 11);
+  const hot = new Uint8Array(1 << 20), HK = k => (Math.imul(k, 0x9E3779B1) ^ k) & 0xFFFFF;   // a quick "maybe something raised nearby" by square: most road points have nothing to level with
+  const keys = lines.map(([P]) => Float64Array.from(P, p => SK(p[0], p[1])));
   for (let pass = 0; pass < 10; pass++) {   // level with one another where they meet or run side by side
-    spot.clear(); for (const [P, N, g, h] of lines) for (let i = 0; i < N; i++) if (h[i] > g[i] + 0.05) { const k = SK(P[i][0], P[i][1]), l = spot.get(k); if (l) l.push([P[i], h[i]]); else spot.set(k, [[P[i], h[i]]]); }
-    if (pass) for (const [P, N, g, h] of lines) for (let i = 0; i < N; i++) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const [p, y] of spot.get(SK(P[i][0] + a * 11, P[i][1] + b * 11)) || []) { const d = Math.hypot(p[0] - P[i][0], p[1] - P[i][1]); if (d < 11) h[i] = Math.max(h[i], y - 0.12 * d); }
+    yield; spot.clear(); for (const [P, N, g, h] of lines) for (let i = 0; i < N; i++) if (h[i] > g[i] + 0.05) { const k = SK(P[i][0], P[i][1]), l = spot.get(k); if (l) l.push([P[i], h[i]]); else spot.set(k, [[P[i], h[i]]]); }
+    hot.fill(0); for (const k of spot.keys()) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) hot[HK(k + a * 100003 + b)] = 1;
+    if (pass) for (let li = 0; li < lines.length; li++) for (let [P, N, g, h] = lines[li], i = 0; i < N; i++) if (hot[HK(keys[li][i])]) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const [p, y] of spot.get(SK(P[i][0] + a * 11, P[i][1] + b * 11)) || []) { const d = Math.hypot(p[0] - P[i][0], p[1] - P[i][1]); if (d < 11) h[i] = Math.max(h[i], y - 0.12 * d); }
     for (const [P, N, g, h, at] of lines) {
     for (const i of [0, N - 1]) h[i] = Math.max(h[i], ends.get(key(P[i])) || -1e9);
     for (let i = 1; i < N; i++) if (h[i - 1] > g[i - 1] + 0.05) h[i] = Math.max(h[i], down(h[i - 1], g[i], at[i] - at[i - 1]));
     for (let i = N - 2; i >= 0; i--) if (h[i + 1] > g[i + 1] + 0.05) h[i] = Math.max(h[i], down(h[i + 1], g[i], at[i + 1] - at[i]));
     for (const i of [0, N - 1]) ends.set(key(P[i]), h[i]);
   } }
-  for (const [P, N, g, h, at, wet, top] of lines) for (let i = 0; i < N - 1; i++) {
+  yield* slices(lines.length, 80, (q, e) => { for (; q < e; q++) for (let [P, N, g, h, at, wet, top] = lines[q], i = 0; i < N - 1; i++) {
     const gm = Math.min(g[i], g[i + 1]), [ax, az] = P[i], [bx, bz] = P[i + 1], l = at[i + 1] - at[i]; if (l < 0.5 || (top[i] && top[i + 1] && h[i] < top[i] + 0.05 && h[i + 1] < top[i + 1] + 0.05) || Math.max(h[i] - g[i], h[i + 1] - g[i + 1]) < 0.06) continue;
     const f = Math.atan2(-(bx - ax), bz - az), x = (ax + bx) / 2, z = (az + bz) / 2, nx = (bz - az) / l, nz = -(bx - ax) / l, yy = (h[i] + h[i + 1]) / 2, m = Math.max(1, Math.ceil(Math.abs(h[i + 1] - h[i]) / 0.4));
     for (let k = 0; k < m; k++) { const t = (k + 0.5) / m; const y = h[i] + (h[i + 1] - h[i]) * t, b = yy > gm + 5 ? y - 1.3 : gm - 2; put(ax + (bx - ax) * t, b, az + (bz - az) * t, 9, y - b, l / m + 0.3, f, 0.34, 0.34, 0.35, 0.25); }
     if (yy > gm + 5 && i % 5 === 0) put(x, gm - 2, z, 7, yy - gm + 0.6, 1.8, f, 0.66, 0.64, 0.60, 0.25);   // high up it is a bridge on piers
     if (wet[i] || wet[i + 1] || yy > gm + 2) for (const d of [-1, 1]) if (roadDist(x + nx * d * 12, z + nz * d * 12) > 7) put(x + nx * d * 4.3, yy, z + nz * d * 4.3, 0.4, 0.5, l + 0.6, f, 0.9, 0.88, 0.8, 0);
-  }
+  } });
 }
-function stopLandmarks(put, R) {
-  circuitRoads(); STOP_USED.clear();
+function stopLandmarks(put, R) { runAll(stopLandmarksJob(put, R)); }
+function* stopLandmarksJob(put, R) {
+  yield* circuitRoadsJob(); STOP_USED.clear();
   const from = R.length;
-  for (const q of STOPS) { buildStop(stopKit(put, q)); }
-  for (let i = 0; i < R.length; i++) { const b = R[i]; if (b[0] < -80000 && (i >= from || b[10] < 3)) stMark(b[0], b[2], Math.min(70, Math.hypot(b[3], b[5]) / 2 + 3)); }
-  for (const S of SITES) if (SITE_STOPS[S.i].length) roadside(put, S);
-  for (const q of STOPS) stopTown(put, q);
-  for (const S of SITES) if (SITE_STOPS[S.i].length) openCountry(put, S);
+  yield* slices(STOPS.length, 10, (a, b) => { for (; a < b; a++) buildStop(stopKit(put, STOPS[a])); });
+  yield* slices(R.length, 20000, (i, e) => { for (; i < e; i++) { const b = R[i]; if (b[0] < -80000 && (i >= from || b[10] < 3)) stMark(b[0], b[2], Math.min(70, Math.hypot(b[3], b[5]) / 2 + 3)); } });
+  for (const S of SITES) if (SITE_STOPS[S.i].length) { roadside(put, S); yield; }
+  yield* slices(STOPS.length, 8, (a, b) => { for (; a < b; a++) stopTown(put, STOPS[a]); });
+  for (const S of SITES) if (SITE_STOPS[S.i].length) { openCountry(put, S); yield; }
 }

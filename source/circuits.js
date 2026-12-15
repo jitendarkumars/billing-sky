@@ -207,7 +207,8 @@ function circTint(S, L) {
   for (let j = 0; j < DEM_N; j++) for (let i = 0; i < DEM_N; i++) {
     const x = -DEM_HALF + i * DEM_CELL, z = -DEM_HALF + j * DEM_CELL; let best = 0, w = 0;
     const wob = (vnoise2((S.cx + x) * 0.004, (S.cz + z) * 0.004) - 0.5) * 320;
-    for (const q of L) { const k = 1 - smoothstep(q.tr * 0.6, q.tr * 1.15, Math.hypot(x - q.ox, z - q.oz) + wob); if (k > w) { w = k; best = q.ground; } }
+    for (const q of L) { const dx = x - q.ox, dz = z - q.oz, far = q.tr * 1.15 - wob + 1; if (far < 0 || dx * dx + dz * dz > far * far) continue;   // out of its reach
+      const k = 1 - smoothstep(q.tr * 0.6, q.tr * 1.15, Math.hypot(dx, dz) + wob); if (k > w) { w = k; best = q.ground; } }
     const e = smoothstep(S.p[2][3], S.p[2][3] + 350, Math.hypot(x, z)); w *= e;   // the landmark keeps its own ground
     CIRC_TINT[o + j * DEM_N + i] = best && w > 0.02 ? best + Math.min(0.98, w * 0.94) : 0;
   }
@@ -236,29 +237,31 @@ let roadsDone = false;
 // a hill road is cut into the slope: the posts it runs over are raised or lowered until none is steeper than ROAD_MAX to the
 // next, and the ground beside it is eased to match. The places, hubs, landmark and water keep the level they have
 const ROAD_MAX = 0.19;
+const GR_R = Array.from({ length: 49 }, (_, k) => Math.hypot(k % 7 - 3, (k / 7 | 0) - 3));
 function circGrade(S, adj, hgt, hubs) {
-  const N = DEM_N, o = DEM_GRID + S.i * N * N, wo = DEM_WAT + S.i * N * N, wet = DEM[S.i * DEM_HDR + 3] > 0, pr = S.p[2][3] * 1.45, lowK = DEM[S.i * DEM_HDR + 2], post = i => -DEM_HALF + i * DEM_CELL, fix = new Map();
-  const fixed = v => { let f = fix.get(v); if (f !== undefined) return f; const x = post(v % N), z = post(v / N | 0);
-    f = Math.hypot(x, z) < pr || (wet && DEM[wo + v] < 45) || circFixedWet(S, x, z, 130) || (CIRC_KEEP[S.i] || []).some(b => Math.hypot(x - b[0], z - b[1]) < b[2]) || hubs.some(h => Math.abs(x + S.cx - h.x) < 230 && Math.abs(z + S.cz - h.z) < (h.kind === HUB.AIR ? 600 : 320))
+  const N = DEM_N, o = DEM_GRID + S.i * N * N, wo = DEM_WAT + S.i * N * N, wet = DEM[S.i * DEM_HDR + 3] > 0, pr = S.p[2][3] * 1.45, lowK = DEM[S.i * DEM_HDR + 2], post = i => -DEM_HALF + i * DEM_CELL, fix = new Uint8Array(N * N), keep = CIRC_KEEP[S.i] || [], T = new Float64Array(N * N), has = new Uint8Array(N * N), ids = [];   // T: the new height of each post of ids
+  const fixed = v => { if (fix[v]) return fix[v] === 2; const x = post(v % N), z = post(v / N | 0);
+    const f = Math.hypot(x, z) < pr || (wet && DEM[wo + v] < 45) || circFixedWet(S, x, z, 130) || keep.some(b => Math.hypot(x - b[0], z - b[1]) < b[2]) || hubs.some(h => Math.abs(x + S.cx - h.x) < 230 && Math.abs(z + S.cz - h.z) < (h.kind === HUB.AIR ? 600 : 320))
       || SITE_STOPS[S.i].some(q => { const k = CK[q.kind], r = q.isle ? q.isle[0] + ISLE_SIDE + 90 : k.lake ? k.lake + 110 : k.hill ? k.hill[1] + 30 : k.gorge || q.kind === 'dam' || (k.cliff && stopUV(q, x, z)[1] < 60) ? k.rad * 0.9 : k.pad + 60; return Math.hypot(x - q.ox, z - q.oz) < r || Math.hypot(x - q.lx, z - q.lz) < 75; });
-    fix.set(v, f); return f; };
-  const T = new Map(), E = []; for (const [v, l] of adj) { T.set(v, hgt[v]); for (const b of l) if (b > v) E.push([v, b, (v % N !== b % N && (v / N | 0) !== (b / N | 0) ? 1.4142 : 1) * DEM_CELL * ROAD_MAX]); }
+    fix[v] = f ? 2 : 1; return f; };
+  const E = []; for (const [v, l] of adj) { T[v] = hgt[v]; has[v] = 1; ids.push(v); for (const b of l) if (b > v) E.push([v, b, (v % N !== b % N && (v / N | 0) !== (b / N | 0) ? 1.4142 : 1) * DEM_CELL * ROAD_MAX]); }
   for (let it = 0, on = true; it < 4000 && on; it++) { on = false;
-    for (const [a, b, m] of E) { const d = T.get(b) - T.get(a), x = Math.abs(d) - m; if (x < 0.2) continue; const fa = fixed(a), fb = fixed(b); if (fa && fb) continue; on = true; const c = Math.sign(d) * x * (fa || fb ? 1 : 0.5); if (!fa) T.set(a, T.get(a) + c); if (!fb) T.set(b, T.get(b) - c); } }
+    for (const [a, b, m] of E) { const d = T[b] - T[a], x = Math.abs(d) - m; if (x < 0.2) continue; const fa = fixed(a), fb = fixed(b); if (fa && fb) continue; on = true; const c = Math.sign(d) * x * (fa || fb ? 1 : 0.5); if (!fa) T[a] += c; if (!fb) T[b] -= c; } }
   const near = new Map();   // the ground beside: the nearer the road, the more it moves with it
-  for (const [v, t] of T) { const d = t - hgt[v]; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const b = v + j * N + i, r = Math.hypot(i, j); if (r > 3.2 || b < 0 || b >= N * N || T.has(b)) continue; const w = 1 / (r * r), w2 = w * w * w, e = near.get(b) || [0, 0, 9, 0, 0]; e[0] += d * w; e[1] += w; e[2] = Math.min(e[2], r); e[3] += t * w2; e[4] += w2; near.set(b, e); } }
+  for (const v of ids) { const t = T[v], d = t - hgt[v]; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const b = v + j * N + i, r = GR_R[(j + 3) * 7 + i + 3]; if (r > 3.2 || b < 0 || b >= N * N || has[b]) continue; const w = 1 / (r * r), w2 = w * w * w; let e = near.get(b); if (!e) near.set(b, e = [0, 0, 9, 0, 0]); e[0] += d * w; e[1] += w; e[2] = Math.min(e[2], r); e[3] += t * w2; e[4] += w2; } }
   for (const [b, e] of near) {   // right beside it, a bench at the road's own level where the hillside was steep
-    const h = hgt[b] + e[0] / e[1] * Math.max(0, 1.15 - e[2] * 0.33), lv = e[3] / e[4], k = e[2] < 1.5 ? 0.75 * smoothstep(8, 22, Math.abs(h - lv)) : 0; T.set(b, h + (lv - h) * k);
+    const h = hgt[b] + e[0] / e[1] * Math.max(0, 1.15 - e[2] * 0.33), lv = e[3] / e[4], k = e[2] < 1.5 ? 0.75 * smoothstep(8, 22, Math.abs(h - lv)) : 0; T[b] = h + (lv - h) * k; ids.push(b);
   }
-  for (const [v, t] of T) { const d = t - hgt[v]; if (Math.abs(d) < 0.3 || fixed(v)) continue; const a = o + v, x = S.cx + post(v % N), z = S.cz + post(v / N | 0);
+  for (const v of ids) { const t = T[v], d = t - hgt[v]; if (Math.abs(d) < 0.3 || fixed(v)) continue; const a = o + v, x = S.cx + post(v % N), z = S.cz + post(v / N | 0);
     for (let n = 0; n < 6; n++) { const e = t - siteHeight(x, z); if (Math.abs(e) < 0.3) break; const k = Math.max(0.25, smoothstep(S.p[2][3], S.p[2][3] * 2.2, Math.hypot(x - S.cx, z - S.cz))); let r = DEM[a]; r = (lowK > 0 && r < 0 ? r * lowK : r) + e / k; DEM[a] = lowK > 0 && r < 0 ? Math.max(-DEM[S.i * DEM_HDR + 1], r / lowK) : r; } }
 }
-function circuitRoads() {
+function circuitRoads() { runAll(circuitRoadsJob()); }
+function* circuitRoadsJob() {
   if (roadsDone) return; roadsDone = true;
   hubsInit();
   const segs = [], N = DEM_N, g = new Float32Array(N * N), from = new Int32Array(N * N), stamp = new Int32Array(N * N), cost = new Float32Array(N * N), hgt = new Float32Array(N * N), used = new Uint8Array(N * N); let run1 = 0;
-  for (const S of SITES) {
-    const L = SITE_STOPS[S.i]; if (!L.length) continue;
+  const one = S => {
+    const L = SITE_STOPS[S.i]; if (!L.length) return;
     const wo = DEM_WAT + S.i * N * N, wet = DEM[S.i * DEM_HDR + 3] > 0, pr = S.p[2][3], w = WORLDS.findIndex(q => q.site === S), hubs = HUBS.filter(h => h.w === w);
     const core = Math.max(150, pr * 0.72), post = i => -DEM_HALF + i * DEM_CELL, cell = v => Math.max(RM, Math.min(N - 1 - RM, Math.round((v + DEM_HALF) / DEM_CELL)));
     used.fill(0);
@@ -319,7 +322,8 @@ function circuitRoads() {
       const M = 12; for (let cj = Math.floor((Math.min(az, bz) - M + DEM_HALF) / DEM_CELL); cj <= Math.floor((Math.max(az, bz) + M + DEM_HALF) / DEM_CELL); cj++) for (let ci = Math.floor((Math.min(ax, bx) - M + DEM_HALF) / DEM_CELL); ci <= Math.floor((Math.max(ax, bx) + M + DEM_HALF) / DEM_CELL); ci++) { if (ci < 0 || cj < 0 || ci >= N || cj >= N) continue; const c = cj * N + ci; if (!cells.has(c)) cells.set(c, []); cells.get(c).push([ax, az, bx, bz]); }
     }
     for (const [c, l] of cells) { const n = Math.min(l.length, 15); CIRC_CELL[S.i * CIRC_N + c] = (segs.length / 4) * 16 + n; for (let i = 0; i < n; i++) segs.push(...l[i]); }
-  }
+  };
+  for (const S of SITES) { one(S); yield; }
   CIRC_SEG = Float32Array.from(segs.length ? segs : [0, 0, 0, 0]);
 }
 // metres from the middle of the nearest road (99 if none is close)

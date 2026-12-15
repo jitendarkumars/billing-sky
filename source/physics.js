@@ -300,7 +300,7 @@ function walkStep(g, dt, inp) {
   // buildings: walls keep the whole body out (you slide along them), floors and steps carry you. In short steps, so a run
   // never jumps through a thin wall
   const n = Math.max(1, Math.ceil(Math.hypot(g.walkV, g.walkS) * dt / 0.25)), feet = g.py - 1.2, at = _walkAt;
-  let floor = -1e9; g.blockBox = -1;
+  let floor = -1e9; g.blockBox = -1; const wx0 = g.px, wz0 = g.pz;
   solidAt(g.px, g.pz, feet); if (SOL.block >= 0) { g.walkIn = (g.walkIn || 0) + dt; if (g.walkIn > 0.3) { solidRescue(g); g.walkIn = 0; return; } } else g.walkIn = 0;   // inside a wall: out again
   for (let i = 0; i < n; i++) {
     const h0 = ground(g.px, g.pz);
@@ -313,6 +313,7 @@ function walkStep(g, dt, inp) {
     if (step > 1e-6 && !(g.air > 0)) { const y = Math.max(h1, floor); solidAt(at[0], at[1], y); if (SOL.block >= 0) { solidAt(g.px, g.pz, Math.max(h0, solidAt(g.px, g.pz, feet))); if (SOL.block < 0) { at[0] = g.px; at[1] = g.pz; g.walkV *= 0.3; floor = solidAt(at[0], at[1], feet); } } }   // the ground climbs under a ceiling: no room ahead
     g.px = at[0]; g.pz = at[1];
   }
+  if (!g.room && typeof trafficHit === 'function' && trafficHit(g, wx0, wz0)) g.walkV *= 0.3;   // a car on the road is as solid as a wall (traffic.js)
   const gnd = ground(g.px, g.pz), gy = Math.max(gnd, floor) + 1.2, onGnd = floor <= gnd;
   if (g.air <= 0 && g.py - gy > 1.5) { g.air = 0.01; g.jv = 0; }   // walked off an edge: fall
   if (g.air <= 0 && inp.jump) { g.jv = 4.6; g.air = 0.01; }

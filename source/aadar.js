@@ -31,18 +31,20 @@ function sacredZone(x, z) {
 const sacredWord = q => q.P.name === 'Lotus Temple' ? 'house of worship' : q.P.name === 'Golden Temple' || q.P.name === 'Hemkund Sahib' ? 'gurdwara' : q.P.name === 'Key Monastery' ? 'monastery' : SACRED_WORD[q.kind] || 'temple';
 // the blocks of a list ([x, y, z, sx, sy, sz, ..]) that are a sacred roof, spire, gate or wall: 1 for each. Steps, plinths and the
 // broad low platforms that a temple stands on are floors, not roofs
-function sacredMark(N) {
+function sacredMark(N) { return runAll(sacredMarkJob(N)); }
+function* sacredMarkJob(N) {
   const out = new Uint8Array(N.length), near = new Map(), high = [];
-  for (let i = 0; i < N.length; i++) {
+  yield* slices(N.length, 40000, (i, e) => { for (; i < e; i++) {
     const b = N[i]; if (b[0] !== b[0]) continue; const q = sacredZone(b[0], b[2]); if (!q) continue;
     let L = near.get(q); if (!L) near.set(q, L = []); L.push(i);
     if (b[1] + b[4] - terrainHeight(b[0], b[2]) > SAC_FLOOR && Math.min(b[3], b[5]) >= 1.3) high.push([i, q]);
-  }
-  for (const [i, q] of high) {
+  } });
+  yield* slices(high.length, 400, (at, e) => { for (; at < e; at++) {
+    const [i, q] = high[at];
     const b = N[i], w = Math.min(b[3], b[5]), top = b[1] + b[4], h = top - terrainHeight(b[0], b[2]);
     if (w >= 16 && h <= 6.6 && h <= 0.28 * w && q.kind !== 'gompa' && near.get(q).some(j => { const o = N[j], v = Math.max(o[3], o[5]); return j !== i && v >= 3 && v <= w * 0.75 && Math.abs(o[1] - top) < 1.2 + (top - o[1] > 0 ? 3 : 0) && o[1] + o[4] > top + 4 && Math.hypot(o[0] - b[0], o[2] - b[2]) < w * 0.45; })) continue;
     out[i] = 1;
-  }
+  } });
   return out;
 }
 // the highest sacred roof at (x, z) that is under these feet (or a step above them), or -1e9

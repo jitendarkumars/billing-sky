@@ -64,3 +64,7 @@ function mat4Invert(out, m) {
   out[15] = (a20 * b03 - a21 * b01 + a22 * b00) * det;
   return out;
 }
+// ---- long work that can be done a little at a time: a generator that pauses now and then. runAll does the lot at once
+// (tests, or when the result is needed now); the game does it in slices behind the menu (worldTick in game.js) ----
+function runAll(job) { let r = job.next(); while (!r.done) r = job.next(); return r.value; }
+function* slices(n, step, fn) { for (let i = 0; i < n; i += step) { fn(i, Math.min(n, i + step)); yield; } }

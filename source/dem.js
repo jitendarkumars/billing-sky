@@ -84,6 +84,13 @@ function demRel(s, lx, lz) {
   const gx = Math.max(0, Math.min(DEM_N - 1, (lx + DEM_HALF) / DEM_CELL)), gz = Math.max(0, Math.min(DEM_N - 1, (lz + DEM_HALF) / DEM_CELL));
   const ix = Math.floor(gx), iz = Math.floor(gz), tx = gx - ix, tz = gz - iz;
   const wx0 = tx * (-0.5 + tx * (1 - 0.5 * tx)), wx1 = 1 + tx * tx * (-2.5 + 1.5 * tx), wx2 = tx * (0.5 + tx * (2 - 1.5 * tx)), wx3 = tx * tx * (-0.5 + 0.5 * tx);
+  if (ix > 0 && iz > 0 && ix < DEM_N - 2 && iz < DEM_N - 2) {   // all sixteen posts are on the grid: nothing to clamp
+    const a = o + (iz - 1) * DEM_N + ix, b = a + DEM_N, c = b + DEM_N, d = c + DEM_N;
+    return (DEM[a - 1] * wx0 + DEM[a] * wx1 + DEM[a + 1] * wx2 + DEM[a + 2] * wx3) * (tz * (-0.5 + tz * (1 - 0.5 * tz)))
+      + (DEM[b - 1] * wx0 + DEM[b] * wx1 + DEM[b + 1] * wx2 + DEM[b + 2] * wx3) * (1 + tz * tz * (-2.5 + 1.5 * tz))
+      + (DEM[c - 1] * wx0 + DEM[c] * wx1 + DEM[c + 1] * wx2 + DEM[c + 2] * wx3) * (tz * (0.5 + tz * (2 - 1.5 * tz)))
+      + (DEM[d - 1] * wx0 + DEM[d] * wx1 + DEM[d + 1] * wx2 + DEM[d + 2] * wx3) * (tz * tz * (-0.5 + 0.5 * tz));
+  }
   const wz = [tz * (-0.5 + tz * (1 - 0.5 * tz)), 1 + tz * tz * (-2.5 + 1.5 * tz), tz * (0.5 + tz * (2 - 1.5 * tz)), tz * tz * (-0.5 + 0.5 * tz)];
   let r = 0;
   for (let j = 0; j < 4; j++) {

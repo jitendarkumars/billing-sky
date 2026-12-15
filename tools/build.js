@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { PWA_HEAD, pwaWrite } = require('./pwa.js');
+const { BOOT_CSS, BOOT_HTML } = require('./boot.js');
 
 const files = ['math.js', 'noise.js', 'dem-data.js', 'water-data.js', 'valleys-data.js', 'valleys.js', 'dem.js', 'regions.js', 'circuits-data.js', 'circuits.js', 'physics.js', 'solid.js', 'models-data.js', 'deity-data.js', 'garden-data.js', 'kit-models.js', 'models.js', 'bodies.js', 'vehicles.js', 'autopilot.js', 'pilot.js', 'missions.js', 'endless.js', 'quests.js', 'people.js', 'env.js', 'weather.js', 'storms.js', 'trouble.js', 'wingclass.js', 'landing.js', 'shop.js', 'kashi.js', 'sites.js', 'monuments.js', 'modes.js', 'places.js', 'crew.js', 'encounters.js', 'xc.js', 'comp.js', 'story.js', 'tandem.js', 'school.js', 'hike.js', 'aipilots.js', 'feed.js', 'shots.js', 'flights.js', 'bharat.js', 'seasons.js', 'coast.js', 'learn.js', 'journey.js', 'hubs.js', 'stops.js', 'stops2.js', 'stops3.js', 'stops4.js', 'scatter.js', 'fx.js', 'scan.js', 'binoculars.js', 'explore.js', 'play.js', 'vijay.js', 'chal.js', 'fun.js', 'mandir.js', 'mandir2.js', 'aadar.js', 'utsav.js', 'utsav2.js', 'utsav3.js', 'khel.js', 'andar.js', 'andar2.js', 'raaz.js', 'raaz2.js', 'raaz3.js', 'garden.js', 'traffic.js', 'wing.js', 'hero-data.js', 'character.js', 'world.js', 'world-data.js', 'wgsl.js', 'synth.js', 'space.js', 'audio.js', 'radio.js', 'i18n.js', 'hud-phone.js', 'game.js', 'indiamap-data.js', 'ui.js', 'settings.js', 'photomode.js', 'replay.js', 'mp.js', 'touch.js', 'tilt.js', 'gamepad.js'];
 const srcRoot = path.join(__dirname, '..', 'source');
@@ -600,9 +601,10 @@ ${PWA_HEAD}
   #compass span.c { color: var(--marigold); font-size: 14px; top: 2px; } #compass span.t { color: #ffffff55; top: 8px; }
   #compass span.nav { color: #5ad1ff; font-size: 13px; top: 2px; } #compass span.pl { color: #ffd7a8; font-size: 10px; top: 14px; }
   #compass::after { content: ''; position: absolute; left: 50%; top: 22px; width: 0; height: 0; border: 5px solid #0000; border-bottom-color: var(--marigold); transform: translateX(-50%); }
-</style>
+${BOOT_CSS}</style>
 </head>
 <body>
+${BOOT_HTML}
 <canvas id="cv"></canvas>
 <div id="stats"></div>
 <div id="goal"></div>

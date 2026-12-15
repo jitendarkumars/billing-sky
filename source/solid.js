@@ -17,19 +17,21 @@ function solidAddInstances(inst, count) {
 const solKey = (ix, iz) => ix * 73856093 ^ iz * 19349663;
 
 // R: records [x, y, z, sx, sy, sz, rot, r, g, b, kind]; returns the records to draw (stairs and gates added)
-function solidProcess(R) {
+function solidProcess(R) { return runAll(solidProcessJob(R)); }
+function* solidProcessJob(R) {
   // a platform on sloping ground reaches down to the ground at its low side: no edge left hanging in the air to walk under
-  R = R.map(b => {
+  const low = b => {
     if (b[10] >= 0.5 || b[11] || Math.min(b[3], b[5]) < 10 || b[4] < 0.5 || b[4] > 14 || b[1] > terrainHeight(b[0], b[2]) + 0.3) return b;
     const c = Math.cos(b[6]), s = Math.sin(b[6]); let lo = b[1];
     for (const u of [-0.5, 0, 0.5]) for (const v of [-0.5, 0, 0.5]) { const x = u * b[3], z = v * b[5]; lo = Math.min(lo, terrainHeight(b[0] + x * c - z * s, b[2] + x * s + z * c) - 0.5); }
     if (lo >= b[1] || lo < b[1] - 25) return b;
     const q = b.slice(); q[4] += b[1] - lo; q[1] = lo; return q;
-  });
-  const sac = typeof sacredMark === 'function' ? sacredMark(R) : null;   // no stairs up onto a temple's roof (aadar.js)
+  };
+  { const A = new Array(R.length), F = R; yield* slices(F.length, 30000, (i, e) => { for (; i < e; i++) A[i] = low(F[i]); }); R = A; }
+  const sac = typeof sacredMark === 'function' ? yield* sacredMarkJob(R) : null;   // no stairs up onto a temple's roof (aadar.js)
   const out = [], cuts = [];   // cuts: corridors through a plinth's walls [x, z, c, s, halfLen, halfW, floorY]
   const G = (x, z) => terrainHeight(x, z);
-  for (let ri = 0; ri < R.length; ri++) {
+  yield* slices(R.length, 30000, (ri, end) => { for (; ri < end; ri++) {
     const b = R[ri], [x, y, z, sx, sy, sz, rot, cr, cg, cb, kind] = b;
     if (kind !== 0 || sac && sac[ri]) continue;
     const top = y + sy, h = top - G(x, z), m = Math.min(sx, sz);
@@ -57,11 +59,11 @@ function solidProcess(R) {
       const len = Math.min(h > 12 ? 120 : 16, best[2]);
       cuts.push([fx - nx * len / 2, fz - nz * len / 2, nx, nz, len / 2, wdt / 2 + 1.5, top, h > 12 ? 0 : 1, fx, fz, x, z]);
     }
-  }
+  } });
   const near = new Map(), K = (i, j) => i * 100003 + j, none = [];   // the corridors by 128 m squares (a box in one is under 40 m, so its middle is at most 25 m outside)
   for (const C of cuts) { const r = C[4] + C[5] + 25; for (let i = Math.floor((C[0] - r) / 128); i <= Math.floor((C[0] + r) / 128); i++) for (let j = Math.floor((C[1] - r) / 128); j <= Math.floor((C[1] + r) / 128); j++) { const k = K(i, j), L = near.get(k); if (L) L.push(C); else near.set(k, [C]); } }
-  for (const b of R) {
-    const [x, y, z, sx, sy, sz, rot, cr, cg, cb, kind] = b;
+  yield* slices(R.length, 20000, (ri, end) => { for (; ri < end; ri++) {
+    const b = R[ri], [x, y, z, sx, sy, sz, rot, cr, cg, cb, kind] = b;
     // anything standing in a corridor (walls, bastions, houses) is left out, so the way through is open
     let cut = false;
     if (Math.max(sx, sz) < 40) for (const C of near.get(K(Math.floor(x / 128), Math.floor(z / 128))) || none) {
@@ -87,9 +89,9 @@ function solidProcess(R) {
       continue;
     }
     out.push(b);
-  }
-  if (typeof mdlPrune === 'function') mdlPrune(out, R);
-  solidBuild(SOL_EXTRA.length ? out.concat(SOL_EXTRA) : out);
+  } });
+  if (typeof mdlPrune === 'function') mdlPrune(out, R); yield;
+  yield* solidBuildJob(SOL_EXTRA.length ? out.concat(SOL_EXTRA) : out);
   return out;
 }
 
@@ -99,33 +101,35 @@ function solidProcess(R) {
 const SOL_STEEP = 1.2;
 // leaves, reeds and spray are not walls: the trees of models.js, and any spire painted green or the blue-white of water
 const solSoft = b => (b[11] ? /^(tree|palm|pine|cypress|snakeboat)$/.test(MDL.names[(MDL.list[Math.abs(b[11]) - 1] || [-1])[0]]) : (b[8] > b[7] * 1.08 && b[8] > b[9] * 1.08) || b[9] > b[7] + 0.04 && (b[7] > 0.85 || b[4] < 1.5));
-function solidBuild(list) {
-  const N = [], own = new Set(), has = typeof MDL !== 'undefined';   // N: [x, base, z, sx, h, sz, turn, half x at the top, half z at the top, flags]
-  for (const b of list) {
-    const id = Math.abs(b[11] || 0), e = id && has ? MDL.list[id - 1] : null, k = b[10];
-    if (id) { if (own.has(id)) continue; if (e && mdlSolids(e, N)) { own.add(id); continue; } }   // solid in the shape it is drawn
+function solidBuild(list) { runAll(solidBuildJob(list)); }
+function* solidBuildJob(list) {
+  const N = [], has = typeof MDL !== 'undefined', own = new Uint8Array(has ? MDL.list.length + 1 : 1);   // N: [x, base, z, sx, h, sz, turn, half x at the top, half z at the top, flags]
+  yield* slices(list.length, 40000, (q, end) => { for (; q < end; q++) {
+    const b = list[q], id = Math.abs(b[11] || 0), e = id && has ? MDL.list[id - 1] : null, k = b[10];
+    if (id) { if (own[id]) continue; if (e && mdlSolids(e, N)) { own[id] = 1; continue; } }   // solid in the shape it is drawn
     if (k > 2.5 || !(b[4] > 0.3) || !(Math.min(b[3], b[5]) > 0.25)) continue;
     if (k < 0.5) N.push([b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[3] / 2, b[5] / 2, 0]);
     else if (k < 1.5) N.push([b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[3] / 2, 0, 2]);
     else if (has && !solSoft(b)) N.push([b[0], b[1], b[2], b[3], b[4], b[5], b[6], 0, 0, 2]);
-  }
-  if (has) { const had = new Set(); for (const b of list) if (b[11]) had.add(Math.abs(b[11])); MDL.list.forEach((e, i) => { if (e && !had.has(i + 1)) mdlSolids(e, N, true); }); }   // models placed without any boxes
-  SOL.sac = typeof sacredMark === 'function' ? sacredMark(N) : null;   // the roofs nobody stands on (aadar.js)
-  SOL.n = N.length; SOL.d = new Float32Array(SOL.n * 8); SOL.e = new Float32Array(SOL.n * 3); SOL.grid.clear(); SOL.hi.clear();
-  N.forEach((b, i) => {
-    const o = i * 8, q = i * 3, hx = b[3] / 2, hz = b[5] / 2; let f = b[9];
+  } });
+  if (has) { const had = new Uint8Array(MDL.list.length + 1); for (const b of list) if (b[11]) had[Math.abs(b[11])] = 1; MDL.list.forEach((e, i) => { if (e && !had[i + 1]) mdlSolids(e, N, true); }); }   // models placed without any boxes
+  yield; const sac = typeof sacredMark === 'function' ? yield* sacredMarkJob(N) : null;   // the roofs nobody stands on (aadar.js)
+  const D = new Float32Array(N.length * 8), E = new Float32Array(N.length * 3), grid = new Map(), tops = new Map();   // built aside, then swapped in whole: the walls in use stay as they are until then
+  yield* slices(N.length, 30000, (i, end) => { for (; i < end; i++) {
+    const b = N[i], o = i * 8, q = i * 3, hx = b[3] / 2, hz = b[5] / 2; let f = b[9];
     if ((f & 2) && b[4] > SOL_STEEP * Math.max(hx - b[7], hz - b[8])) f |= 4;
     if (Math.max(hx, hz) < 0.45) f |= 8;
-    SOL.d[o] = b[0]; SOL.d[o + 1] = b[2]; SOL.d[o + 2] = Math.cos(b[6]); SOL.d[o + 3] = Math.sin(b[6]);
-    SOL.d[o + 4] = hx; SOL.d[o + 5] = hz; SOL.d[o + 6] = b[1]; SOL.d[o + 7] = b[1] + b[4];
-    SOL.e[q] = b[7]; SOL.e[q + 1] = b[8]; SOL.e[q + 2] = f;
-    const m = f & 8 ? 0.5 : SOL_R, c = Math.abs(SOL.d[o + 2]), s = Math.abs(SOL.d[o + 3]), rx = hx * c + hz * s + m, rz = hx * s + hz * c + m;   // and a body's width round it
+    D[o] = b[0]; D[o + 1] = b[2]; D[o + 2] = Math.cos(b[6]); D[o + 3] = Math.sin(b[6]);
+    D[o + 4] = hx; D[o + 5] = hz; D[o + 6] = b[1]; D[o + 7] = b[1] + b[4];
+    E[q] = b[7]; E[q + 1] = b[8]; E[q + 2] = f;
+    const m = f & 8 ? 0.5 : SOL_R, c = Math.abs(D[o + 2]), s = Math.abs(D[o + 3]), rx = hx * c + hz * s + m, rz = hx * s + hz * c + m;   // and a body's width round it
     for (let ix = Math.floor((b[0] - rx) / SOL_CELL); ix <= Math.floor((b[0] + rx) / SOL_CELL); ix++)
       for (let iz = Math.floor((b[2] - rz) / SOL_CELL); iz <= Math.floor((b[2] + rz) / SOL_CELL); iz++) {
-        const k = solKey(ix, iz); let a = SOL.grid.get(k); if (!a) SOL.grid.set(k, a = []); a.push(i);
-        if (!(f & 8) && !(SOL.hi.get(k) >= SOL.d[o + 7])) SOL.hi.set(k, SOL.d[o + 7]);
+        const k = solKey(ix, iz); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(i);
+        if (!(f & 8) && !(tops.get(k) >= D[o + 7])) tops.set(k, D[o + 7]);
       }
-  });
+  } });
+  SOL.sac = sac; SOL.n = N.length; SOL.d = D; SOL.e = E; SOL.grid = grid; SOL.hi = tops;
 }
 const solCell = (x, z) => SOL.grid.get(solKey(Math.floor(x / SOL_CELL), Math.floor(z / SOL_CELL)));
 // the top of solid i at a point of its own frame, or -1e9 outside it. SOL.lean: the point is on a side too steep to stand on

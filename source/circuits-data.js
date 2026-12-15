@@ -153,7 +153,7 @@ Kumarakom|9.617|76.430|wetland|t|l|Bird sanctuary and quiet canals on the shore 
 Kuttanad|9.420|76.420|village|t|f|Rice fields below sea level, with canals running higher than the fields.
 Fort Kochi Nets|9.968|76.242|harbour|w|-|Great Chinese fishing nets that dip and rise on wooden beams.
 Mattancherry Palace|9.958|76.259|palace|w|u|The Dutch Palace, its walls painted with scenes from the Ramayana.
-Munnar Tea Hills|10.089|77.060|tea|h|t|Tea gardens over every slope of the High Range.
+Thattekad Bird Sanctuary|10.130|76.690|safari|t|l|Kerala's first bird sanctuary, on the Periyar river, set up in 1983 after the birdwatcher Salim Ali urged it.
 Athirappilly Falls|10.285|76.570|falls|t|l|A wide 24 m waterfall on the Chalakudy river.
 Ambalappuzha Temple|9.384|76.370|keralatemple|t|f|The Krishna temple famous for its sweet milk payasam.`,
   'Sundarbans': `

@@ -1,6 +1,6 @@
-// Billing Sky offline: made by tools/pwa.js (build b4fc72b4e30f). The game is one page; keep it so it opens with no network.
+// Billing Sky offline: made by tools/pwa.js (build f67ea06bbcde). The game is one page; keep it so it opens with no network.
 'use strict';
-const CACHE = 'billing-sky-b4fc72b4e30f', PAGE = './index.html';
+const CACHE = 'billing-sky-f67ea06bbcde', PAGE = './index.html';
 const CORE = ['./', PAGE, './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

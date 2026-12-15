@@ -95,7 +95,8 @@ function scFeature(put, x, z, st, rnd) {
       for (let i = 0; i < 12; i++) { const [fx, fz] = P(-28 + i * 5, 8); put(fx, y + 3 + Math.sin(i * 0.5) * 0.4, fz, 0.05, 0.8, 1, rot, ...[[0.2, 0.4, 0.85], [0.95, 0.95, 0.95], [0.85, 0.15, 0.12], [0.15, 0.6, 0.3], [0.95, 0.8, 0.15]][i % 5], 3); } break;
   }
 }
-function scatterCountryside(put) {
+function scatterCountryside(put) { return runAll(scatterJob(put)); }
+function* scatterJob(put) {
   hubsInit();
   const cells = [];
   // the two Himalaya bands follow their routes; Kashi's countryside; every site world
@@ -107,12 +108,13 @@ function scatterCountryside(put) {
   for (let i = 3; i < WORLDS.length; i++) { const S = WORLDS[i].site, keep = WORLDS[i].home ? 2400 : Math.max(700, S.p[2][3] * 1.4);
     for (let x = S.cx - 6400; x <= S.cx + 6400; x += SC_SITE) for (let z = S.cz - 6400; z <= S.cz + 6400; z += SC_SITE) if (Math.hypot(x - S.cx, z - S.cz) > keep) cells.push([i, x, z]); }
   let n = 0;
-  for (const [w, x0, z0] of cells) {
+  yield* slices(cells.length, 150, (q, e) => { for (; q < e; q++) {
+    const [w, x0, z0] = cells[q];
     const rnd = makeRng(x0 * 0.0137 + z0 * 0.0071 + 3.1);
     if (rnd() < (w > 2 ? 0.2 : 0.3)) continue;   // some cells stay open country
     const x = x0 + (rnd() - 0.5) * SC_SITE * 0.6, z = z0 + (rnd() - 0.5) * SC_SITE * 0.6;
     if (!scatterOK(w, x, z)) continue;
     scFeature(put, x, z, scStyle(x, z), rnd); n++;
-  }
+  } });
   return n;
 }

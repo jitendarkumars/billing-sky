@@ -2762,6 +2762,9 @@ lrn.mem = null; lrnReset(); L.trailOn = ''; runStart(g, r, 1);
   stopLandmarks(put, R); roadWorks(put, R);
   const nan = R.filter(b => b.slice(0, 11).some(v => !Number.isFinite(v)) || b[3] <= 0 || b[4] <= 0 || b[5] <= 0);
   check('every piece of every place has a real position and size', !nan.length, nan.length + ' bad, first near ' + (nan[0] || []).slice(0, 6).join());
+  const adrift = MDL.list.filter(e => e && ST_ROADCAR[MDL.names[e[0]]] && Math.abs(e[2] - terrainHeight(e[1], e[3])) > 0.35).map(e => MDL.names[e[0]] + ' ' + (e[2] - terrainHeight(e[1], e[3])).toFixed(1));
+  check('every parked taxi, auto, bus, jeep and truck stands on the ground: none in the air, none buried', !adrift.length, adrift.length + ' adrift ' + adrift.slice(0, 4).join());
+  check('Munnar is only in the hills: nothing named for it stands by the Kerala backwaters', !SITE_STOPS[SITES.findIndex(s => s.name === 'Kerala Backwaters')].some(q => /Munnar/.test(q.name)) && KHEL.chai.at.split('|').every(n => STOPS.some(q => q.name === n) || SITES.some(q => q.name === n) || PLACES.some(q => q.name === n)));
   const bare = SITES.filter(s => !s.home && SITE_STOPS[s.i].length < 7).map(s => s.name), names = STOPS.map(q => q.name);
   check('every site but home has at least 7 real places round it, each with its own name; home has none', !bare.length && SITES.every(s => !s.home || !SITE_STOPS[s.i].length) && new Set(names).size === names.length && !PLACES.some(p => !p.stop && names.includes(p.name)), STOPS.length + ' places; short: ' + bare.join());
   const raj = SITE_STOPS[SITES.findIndex(s => s.name === 'Hawa Mahal')], at = n => raj.find(q => q.name.includes(n));
@@ -3469,6 +3472,19 @@ async function offlineChecks() {
   g.px = q[0] + 200; g.pz = q[1]; g.py = drawnHeight(g.px, g.pz) + 1.2; for (let t = 0; t < 20; t += 0.05) { MDL.dyn.length = 0; writeTraffic(g, t, 0.05); }
   check('traffic: vehicles drive by, on the road, on the left', MDL.dyn.length > 0 && MDL.dyn.every(e => e.every(Number.isFinite) && roadDist(e[1], e[3]) < 3), MDL.dyn.length + ' in sight');
   { const v = R0[0].V[0], w = v.way, at = roadAt(R0[0], v.s); R0[0].V = [v]; g.px = at[0] + at[2] * w * 12 - at[3] * w * 1.75; g.pz = at[1] + at[3] * w * 12 + at[2] * w * 1.75; g.py = drawnHeight(g.px, g.pz) + 1.2; let close = 1e9; for (let t = 0; t < 8; t += 0.05) { MDL.dyn.length = 0; writeTraffic(g, t, 0.05); const p = roadAt(R0[0], v.s); close = Math.min(close, Math.hypot(p[0] - at[3] * 0 - g.px, p[1] - g.pz)); } check('traffic: it stops for you', v.v === 0 && close > 3, close.toFixed(1) + ' m off'); }
+  {   // ride at a moving vehicle from every side, slow and boosting: never inside it, never through it
+    MDL.dyn.length = 0; traffic.S = null; trafficSite(SITES[siteIdx(P.x, P.z)]); traffic.S = SITES[siteIdx(P.x, P.z)]; let thru = 0, inside = 0, back = 0, tries = 0, over = 0; const keepV = [g.veh, g.vspd, g.air, g.state];
+    for (const kind of ['auto', 'taxi', 'bus', 'truck', 'jeeptop']) for (let q = 0; q < 8; q++) for (const v of [4, 15, 60]) {
+      const R = traffic.L[0], o = R.V[0]; R.V = [o]; traffic.L = [R]; o.K = TRAFFIC_KIND.find(k => k[0] === kind); o.s = R.len / 2; o.v = 0; o.hold = 0;
+      const at = roadAt(R, o.s); g.state = 'vehicle'; g.veh = VEH.BIKE; g.air = 0; g.px = at[0] + 60; g.pz = at[1]; g.py = drawnHeight(g.px, g.pz) + 1.2; writeTraffic(g, 0, 0.001); if (!o.on) continue;
+      const a = q * Math.PI / 4, ax = Math.sin(a), az = Math.cos(a), M = MODEL_DATA[kind], put = (x, z) => { g.px = x; g.pz = z; g.py = drawnHeight(x, z) + 1.2; };
+      put(o.x - ax * 9, o.z - az * 9); g.vspd = v; let hit = 0; tries++;
+      for (let t = 0; t < 240 && !hit; t++) { const x0 = g.px, z0 = g.pz; put(x0 + ax * v / 60, z0 + az * v / 60); hit = trafficHit(g, x0, z0); if (Math.hypot(g.px - o.x - ax * 9, g.pz - o.z - az * 9) < 1) break; }
+      const dx = g.px - o.x, dz = g.pz - o.z, u = dx * o.uz - dz * o.ux, w = dx * o.ux + dz * o.uz; if (!hit) thru++; if (u > M.lo[0] && u < M.hi[0] && w > M.lo[2] && w < M.hi[2]) inside++; if (q % 4 === 0 && hit && g.vspd < 0) back++;
+      put(o.x - ax, o.z - az); g.py = o.y + M.hi[1] + 2.5; if (trafficHit(g, o.x - ax * 2, o.z - az * 2)) over++;
+    }
+    check('traffic: solid to a bike or a car from every side at any speed, and a jump clears it', tries > 100 && !thru && !inside && !over && back >= 25, tries + ' rides, ' + thru + ' through, ' + inside + ' inside, ' + back + ' of 30 head-on bumped back, ' + over + ' caught in the air');
+    [g.veh, g.vspd, g.air, g.state] = keepV; }
   for (const S of SITES.filter(q => q.home)) { trafficSite(S); check('traffic: none on the home ground', traffic.L.length === 0); }
   check('houses: homes and shops, always one of the models there are', [0, 1].every(t => [...Array(50)].every((_, i) => MODEL_DATA[houseKind(t, i * 37, i * 91)])));
   MDL.dyn.length = 0; traffic.S = null; gardenReset(); flow.mode = keepM; gliderReset(g);
@@ -3603,5 +3619,15 @@ async function offlineChecks() {
   const shape = L => new Set(L.map(n => make(n).map(b => b.slice(3, 6).map(v => v.toFixed(1)).join()).sort().join('|'))).size, forts = ['Shivneri Fort', 'Tikona Fort', 'Mehrangarh Fort', 'Amber Fort', 'Daulatabad Fort', 'Nandi Hills', 'Surat Castle'], ch = STOPS.filter(q => q.kind === 'church' && STOP_OWN[q.name]).map(q => q.name);
   check('🏰 the forts and the churches are not one building over and over', shape(forts) === forts.length && shape(ch) === ch.length, ch.length + ' churches');
   mdlReset();
+}
+// the menu comes up before the sites are built (worldStart in game.js): what is behind it must not need them, and work done in slices must come out as if done at once
+{
+  const was = siteGate, MC = MDL.list.slice(); let hits = 0; MDL.list.length = 0;
+  siteGate = () => { hits++; }; const near = placeLandmarks(true); siteGate = was;
+  check('⏱️ the view behind the menu is built without touching any site', hits === 0 && near.length > 12000, hits + ' questions about sites, ' + near.length / 12 + ' boxes');
+  const once = SOL.d, n = SOL.n, squares = SOL.grid.size, models = JSON.stringify(MDL.list); mdlReset();
+  const job = landmarksJob(true); let r = job.next(), steps = 0, half = false; while (!r.done) { steps++; if (SOL.n !== n || SOL.d.length !== n * 8 || SOL.grid.size !== squares) half = true; r = job.next(); }
+  check('⏱️ built a slice at a time the world is the same, and the walls in use are swapped only when the new ones are whole', steps > 5 && !half && SOL.n === n && SOL.d !== once && SOL.d.every((v, i) => v === once[i]) && r.value.every((v, i) => v === near[i]) && JSON.stringify(MDL.list) === models, steps + ' slices');
+  MDL.list = MC;
 }
 offlineChecks().then(() => process.exit(failures ? 1 : 0), e => { console.log('FAIL  the offline checks stopped: ' + e.stack); process.exit(1); });

@@ -305,10 +305,29 @@ function placeClouds() {
 }
 
 // ---- landmarks on the eastern route: temples, a bridge, base camp. Same PROP instance layout. ----
-function placeLandmarks() {
-  circuitRoads();   // first: it grades the land under the roads
-  const R = [];
-  const put = (x, y, z, sx, sy, sz, rot, r, gg, b, kind) => R.push([x, y, z, sx, sy, sz, rot, r, gg, b, kind, MDL.tag]);   // MDL.tag: drawn as that model instead (models.js)
+const boxList = R => (x, y, z, sx, sy, sz, rot, r, gg, b, kind) => R.push([x, y, z, sx, sy, sz, rot, r, gg, b, kind, MDL.tag]);   // MDL.tag: drawn as that model instead (models.js)
+// every landmark in the game; with near, only the pilgrim towns and Kashi, quickly, for the view behind the menu while the rest is built
+function placeLandmarks(near) { return runAll(landmarksJob(near)); }
+function* landmarksJob(near) {
+  if (!near) yield* circuitRoadsJob();   // first: it grades the land under the roads
+  const R = [], put = boxList(R);
+  routeLandmarks(put);
+  kashiLandmarks(put);
+  if (!near) {
+    siteLandmarks(put); yield;
+    hubLandmarks(put); yield;
+    yield* stopLandmarksJob(put, R);
+    yield* scatterJob(put);
+    yield* roadWorksJob(put, R);
+  }
+  // make them solid: stairs onto plinths, gates in long walls, then the collision grid
+  const P = yield* solidProcessJob(R);
+  let n = 0; for (const b of P) if (!(b[11] > 0)) n++;
+  const L = new Float32Array(n * 12); let o = 0; yield;
+  yield* slices(P.length, 60000, (i, end) => { for (; i < end; i++) { const b = P[i]; if (b[11] > 0) continue; for (let k = 0; k < 10; k++) L[o + k] = b[k]; L[o + 10] = i * 0.12; L[o + 11] = b[10] + (b[11] < 0 ? 10 : 0); o += 12; } });
+  return L;
+}
+function routeLandmarks(put) {   // the temples and camps of the Himalayan routes
   const at = name => PLACES.find(p => p.name === name);
   // a stone Himalayan temple: plinth, sanctum, curved-spire shikhara, front hall, gold finial
   function temple(px, pz, s, stone, roof, gold, face) {
@@ -369,18 +388,6 @@ function placeLandmarks() {
       const c = fc[k % 5]; put(x, y, z, 1.2, 1.4, 0.05, 0, c[0], c[1], c[2], 3);
     }
   }
-  kashiLandmarks(put);
-  siteLandmarks(put);
-  hubLandmarks(put);
-  stopLandmarks(put, R);
-  scatterCountryside(put);
-  roadWorks(put, R);
-  // make them solid: stairs onto plinths, gates in long walls, then the collision grid
-  const P = solidProcess(R);
-  let n = 0; for (const b of P) if (!(b[11] > 0)) n++;
-  const L = new Float32Array(n * 12); let o = 0;
-  P.forEach((b, i) => { if (b[11] > 0) return; for (let k = 0; k < 10; k++) L[o + k] = b[k]; L[o + 10] = i * 0.12; L[o + 11] = b[10] + (b[11] < 0 ? 10 : 0); o += 12; });
-  return L;
 }
 
 // ---- Kashi: stepped ghats under riverside palaces, the old city behind, Kashi Vishwanath and its corridor,

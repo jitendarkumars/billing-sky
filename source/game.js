@@ -219,6 +219,43 @@ let device, canvas, ctx, depthTex, hdrTex, sampler, uniformBuf, postUniformBuf;
 let queuesPerFrame = 0;
 let pipelines = {}, bindLayouts = {}, bg0;
 
+// ---- India in the background. The menu needs only the mountains behind it, so it comes up first and the other hundred
+// places, their roads, towns and walls are built behind it, a few milliseconds at a time. Nobody can get into a half-built
+// world: a button pressed early waits for the rest (with the loading screen up), and anything else that asks about a site
+// or starts a flight finishes the work there and then (siteGate in noise.js) ----
+const world = { job: null, from: 0, wait: null, ms: 0 };
+function worldNear() { world.from = MDL.list.length; return placeLandmarks(true); }
+function* worldJob() {
+  MDL.busy = true; MDL.list.length = world.from;   // from the start again, in the one order that gives the world its numbers
+  const marks = yield* landmarksJob(false), box = yield* boxCellsJob(marks);
+  yield* mdlIndexJob();
+  MDL.busy = false; yield; game.worldUp(box, marks.length / 12);
+}
+function worldRun(ms) {   // work for about this long; true when it is all done
+  if (!world.job) return true;
+  const t0 = performance.now(), job = world.job; siteGate = null; let done = false;
+  try { do done = job.next().done; while (!done && performance.now() - t0 < ms); } catch (e) { world.job = null; MDL.busy = false; bootShow(''); throw e; }   // (the error listener puts the reason on the loading screen)
+  world.ms += performance.now() - t0;
+  if (done) { world.job = null; game.worldReady = true; } else siteGate = worldFinish;
+  return done;
+}
+function worldFinish() { worldRun(Infinity); }
+function worldStart() {
+  world.job = worldJob(); siteGate = worldFinish;
+  const tick = () => {
+    if (!worldRun(document.hidden ? 500 : world.wait ? 60 : 14)) { setTimeout(tick, world.wait ? 0 : 1); return; }
+    const w = world.wait; world.wait = null; bootGone();
+    if (w) w();
+  };
+  setTimeout(tick, 60);   // the menu is drawn first
+  const hold = (e, again) => {
+    if (!world.job || flow.mode === 'flight') return;
+    e.preventDefault(); e.stopImmediatePropagation(); world.wait = again; bootShow('Building the rest of India…');
+  };
+  addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('button, a, [data-act]'); if (b) hold(e, () => { if (b.isConnected) b.click(); }); }, true);
+  addEventListener('keydown', e => { if (!/^(Shift|Control|Alt|Meta|Tab)/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) hold(e, () => { const o = { code: e.code, key: e.key, bubbles: true, cancelable: true }; dispatchEvent(new KeyboardEvent('keydown', o)); dispatchEvent(new KeyboardEvent('keyup', o)); }); }, true);
+}
+
 async function initGPU() {
   if (!navigator.gpu) throw new Error('WebGPU unavailable');
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
@@ -364,7 +401,7 @@ async function initGPU() {
   mdlAdd('monastery', mon.x, mon.y, mon.z, 1, 1, 1, 0, [1, 1, 1]); mdlAdd('stupa', mon.x, mon.y - 0.5, mon.z + 34, 11, 20.4, 11, 0, [1, 1, 1]);
   for (let i = 0; i < jeeps.length; i += 12) mdlLean(mdlAdd('jeeptop', jeeps[i], jeeps[i + 1], jeeps[i + 2], 1, 1, 1, jeeps[i + 6], [jeeps[i + 7], jeeps[i + 8], jeeps[i + 9]]), 1.22, 0.78);
   const treeBox = boxCells(mdlTrees(trees)), treeBuf = mkStorage(treeBox.data), houseBuf = mkStorage(mdlHouses(houses));
-  const marks = placeLandmarks();
+  const marks = worldNear();   // the Himalaya now, for the view behind the menu; the rest of India follows (worldStart)
   mdlIndex();
   const markBox = boxCells(marks), monBuf = mkStorage(markBox.data);
   game.boxCells = { trees: treeBox.cells, mon: markBox.cells };
@@ -413,9 +450,9 @@ async function initGPU() {
       { binding: 1, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } }],
   });
   // the real ground of the site worlds (dem.js), levelled under the hubs first
-  circuitRoads(); const circT = circTab();
-  const demBuf = device.createBuffer({ size: DEM.byteLength + WG_TAB.byteLength + circT.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-  device.queue.writeBuffer(demBuf, 0, DEM); device.queue.writeBuffer(demBuf, DEM.byteLength, WG_TAB); device.queue.writeBuffer(demBuf, DEM.byteLength + WG_TAB.byteLength, circT);   // the shaders' lookup tables (wgsl.js)
+  const mkDem = () => { const circT = circTab(), demBuf = device.createBuffer({ size: DEM.byteLength + WG_TAB.byteLength + circT.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+  device.queue.writeBuffer(demBuf, 0, DEM); device.queue.writeBuffer(demBuf, DEM.byteLength, WG_TAB); device.queue.writeBuffer(demBuf, DEM.byteLength + WG_TAB.byteLength, circT); return demBuf; };   // the shaders' lookup tables (wgsl.js)
+  const demBuf = mkDem();
   const postLayout = device.createBindGroupLayout({
     entries: [
       { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
@@ -590,6 +627,14 @@ async function initGPU() {
 
   bg0 = device.createBindGroup({ layout: uboLayout, entries: [{ binding: 0, resource: { buffer: uniformBuf } }, { binding: 1, resource: { buffer: demBuf } }] });
   game.bg0 = bg0;
+  // the sites, hubs and roads are built (worldTick): their boxes, the graded land and the road map go to the GPU
+  game.worldUp = (box, n) => {
+    const land = mkDem(), boxes = mkStorage(box.data), bind = b => device.createBindGroup({ layout: uboLayout, entries: [{ binding: 0, resource: { buffer: uniformBuf } }, { binding: 1, resource: { buffer: b } }] });
+    game.boxCells.mon = box.cells; game.counts.mon = n;
+    game.cubeBGs[3] = device.createBindGroup({ layout: instLayout, entries: [{ binding: 0, resource: { buffer: boxes } }] });
+    game.skyBG2 = bind(land); game.bg0 = bg0 = bind(land);
+    device.queue.onSubmittedWorkDone().then(() => { demBuf.destroy(); monBuf.destroy(); });
+  };
   game.uniformData = new Float32Array(64);
   game.postData = new Float32Array(16); game.fxSpeed = 0;
   game.rings = RINGS;
@@ -725,6 +770,7 @@ const IDENT = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
 function frame(now) {
   requestAnimationFrame(frame);
   if (!game.ready) return;
+  if (world.job && flow.mode !== 'title') worldFinish();   // started some other way than a button (a link, a replay)
   if (game.hold) { frame.lastT = 0; return; }   // the AI player is thinking: draw nothing, so the model gets the GPU; the fixed-step video skips the pause
   if (comfort.fps && !scripted.on && frame.lastT && now * 0.001 - frame.lastT < 1 / comfort.fps - 0.004) return;   // battery saver: every other frame at 60 Hz
   if (game.refit) { game.refit = false; if (fitCanvas()) makeTargets(); }   // a new size wipes the canvas, so only just before it is drawn again
@@ -1598,9 +1644,14 @@ const game = window.game = window.game || {};
 game.g = g; game.ap = ap; game.input = input;
 game.toast = (m, t) => { hudToast.textContent = m; hudToast.className = 'on'; toastT = t || 1.6; };
 game.inFlight = () => flow.mode === 'flight' && !modePick.on;
-const bootMsg = m => { document.getElementById('msg').textContent = m; };
-addEventListener('error', e => bootMsg('Error: ' + e.message + ' @ ' + (e.filename || '').split('/').pop() + ':' + e.lineno));
-addEventListener('unhandledrejection', e => bootMsg('Rejection: ' + (e.reason && e.reason.message || e.reason)));
+// while the loading screen (tools/boot.js) is up, messages go on it; after it has gone, errors go in the usual place
+const bootMsg = m => { const b = document.getElementById('boot'), up = b && !b.classList.contains('gone'); document.getElementById(up ? 'bootmsg' : 'msg').textContent = m; };
+const bootFail = m => { const b = document.getElementById('boot'); if (b) b.classList.add('err'); bootMsg(m); };
+const bootDone = () => { const b = document.getElementById('boot'); if (b) b.classList.add('gone'); };
+const bootShow = m => { const b = document.getElementById('boot'); if (b) { b.classList.remove('gone'); bootMsg(m); } };
+const bootGone = () => { const b = document.getElementById('boot'); if (b) { b.classList.add('gone'); setTimeout(() => b.remove(), 900); } };
+addEventListener('error', e => bootFail('Error: ' + e.message + ' @ ' + (e.filename || '').split('/').pop() + ':' + e.lineno));
+addEventListener('unhandledrejection', e => bootFail('Rejection: ' + (e.reason && e.reason.message || e.reason)));
 function startMission(i, attempt) {
   flow.endless = false; run.on = false; hudRun.className = '';
   flow.mission = i; flow.mode = 'flight'; flow.endT = 0;
@@ -1740,15 +1791,16 @@ game.setCam = m => { camMode = m; };
 game.look = (dx, dy) => { if (eye.now) eyeTurn(dx, dy); };
 gliderReset(g);
 camX = g.px - Math.sin(g.heading) * 17; camZ = g.pz - Math.cos(g.heading) * 17; camY = g.py + 4.5;
-bootMsg('Requesting GPU adapter…');
+bootMsg('Building the mountains, roads and temples…');
 initGPU().then(() => {
-  bootMsg('');
+  bootDone();
   game.ready = true; // set inside initGPU too
   setWindsocks();
   if (game.ui) game.ui.titleScreen();
   requestAnimationFrame(frame);
+  worldStart();
 }).catch(err => {
-  bootMsg(navigator.gpu ? 'WebGPU failed: ' + err.message
+  bootFail(navigator.gpu ? 'WebGPU failed: ' + err.message
     : 'This game needs WebGPU. Open in Chrome or Edge 113+ (Safari 18+/Firefox 141+ also work). ' + err.message);
   document.body.classList.add('nogpu');
 });

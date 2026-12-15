@@ -27,15 +27,16 @@ function mdlFor(name, x, y, z, sx, sy, sz, rot, c, boxes, near) {
 }
 // after solidProcess: a model whose boxes were all cleared away (for a path through a wall, say) goes too
 function mdlPrune(boxes, all) {
-  const had = new Set(), left = new Set();
-  for (const b of all) if (b[11]) had.add(Math.abs(b[11]));
-  for (const b of boxes) if (b[11]) left.add(Math.abs(b[11]));
-  for (const id of had) if (!left.has(id)) MDL.list[id - 1] = null;
+  const at = new Uint8Array(MDL.list.length + 1);   // by model: 1 it had boxes, 2 some are left
+  for (const b of all) { const t = b[11]; if (t) at[t < 0 ? -t : t] = 1; }
+  for (const b of boxes) { const t = b[11]; if (t) at[t < 0 ? -t : t] = 2; }
+  for (let id = 1; id < at.length; id++) if (at[id] === 1) MDL.list[id - 1] = null;
 }
-function mdlIndex() {
-  MDL.grid.clear();
-  for (const e of MDL.list) { if (!e) continue; const k = Math.floor(e[1] / MDL_CELL) + ',' + Math.floor(e[3] / MDL_CELL); let a = MDL.grid.get(k); if (!a) MDL.grid.set(k, a = []); a.push(e); }
-  MDL.nx = 1e9;
+function mdlIndex() { runAll(mdlIndexJob()); }
+function* mdlIndexJob() {
+  const grid = new Map(), L = MDL.list;
+  yield* slices(L.length, 40000, (i, end) => { for (; i < end; i++) { const e = L[i]; if (!e) continue; const k = Math.floor(e[1] / MDL_CELL) + ',' + Math.floor(e[3] / MDL_CELL); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(e); } });
+  MDL.grid = grid; MDL.nx = 1e9;
 }
 // lean a placed model (a parked jeep or lorry) to the ground under it: half its length and width each way
 function mdlLean(id, l, w) {
@@ -65,7 +66,7 @@ function mdlNear(x, z, lod) {
 // fill the instance buffer, model by model: D (12 floats each, the position from the camera), runs = [first, count] per model. Returns how many
 const _mdlCount = new Uint32Array(MDL.names.length), _mdlAt = new Uint32Array(MDL.names.length);
 function mdlFill(D, runs, cx, cy, cz, fx, fy, fz, half, lod) {
-  if (Math.hypot(cx - MDL.nx, cz - MDL.nz) > 40 || lod !== MDL.nl || MDL.nn !== MDL.list.length) { MDL.near = mdlNear(cx, cz, lod); MDL.nx = cx; MDL.nz = cz; MDL.nl = lod; MDL.nn = MDL.list.length; }
+  if (Math.hypot(cx - MDL.nx, cz - MDL.nz) > 40 || lod !== MDL.nl || !MDL.busy && MDL.nn !== MDL.list.length) { MDL.near = mdlNear(cx, cz, lod); MDL.nx = cx; MDL.nz = cz; MDL.nl = lod; MDL.nn = MDL.list.length; }
   const vis = [], ch = Math.cos(Math.min(3.1, half)), sh = Math.sin(Math.min(3.1, half));
   const see = e => {
     const dx = e[1] - cx, dy = e[2] - cy, dz = e[3] - cz;
@@ -136,11 +137,13 @@ function mdlSolids(e, N, alone) {
 // ---- box props (12 floats each) in 4 km squares, so only the squares in view are sent to be drawn ----
 const BOX_CELL = 4000;
 // the same boxes sorted by square (in their old order inside each one), and the squares: [first, count, x, y, z, radius of a ball round them all]
-function boxCells(L) {
+function boxCells(L) { return runAll(boxCellsJob(L)); }
+function* boxCellsJob(L) {
   const by = new Map(), n = L.length / 12;
-  for (let i = 0; i < n; i++) { const k = Math.floor(L[i * 12] / BOX_CELL) + ',' + Math.floor(L[i * 12 + 2] / BOX_CELL); let a = by.get(k); if (!a) by.set(k, a = []); a.push(i); }
+  yield* slices(n, 40000, (i, end) => { for (; i < end; i++) { const k = Math.floor(L[i * 12] / BOX_CELL) + ',' + Math.floor(L[i * 12 + 2] / BOX_CELL); let a = by.get(k); if (!a) by.set(k, a = []); a.push(i); } });
   const data = new Float32Array(L.length), cells = []; let at = 0;
   for (const a of by.values()) {
+    if ((cells.length & 63) === 63) yield;
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], first = at;
     for (const i of a) {
       const o = i * 12, r = Math.hypot(L[o + 3], L[o + 5]) / 2 + 1, y = [L[o + 1] - 1, L[o + 1] + L[o + 4] + 1];   // 1 m to spare: flags flutter

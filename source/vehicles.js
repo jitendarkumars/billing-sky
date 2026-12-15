@@ -140,6 +140,7 @@ function vehicleStep(g, dt, inp) {
     g.px = px0; g.pz = pz0; g.py = py0; g.vspd = -(g.vspd || 0) * 0.2; g.wetStop = 1;
   }
   if (g.state === 'vehicle' && g.veh !== VEH.TRAIN && g.veh !== VEH.RAFT && g.veh !== VEH.ROCKET) { if (g.veh === VEH.HELI || g.veh === VEH.JET || g.veh === VEH.PLANE) vehicleFly(g, px0, py0, pz0); else vehicleCollide(g, px0, pz0); }
+  if (g.state === 'vehicle' && (g.veh === VEH.BIKE || g.veh === VEH.SKI || g.veh === VEH.YAK) && typeof trafficHit === 'function') trafficHit(g, px0, pz0);
 }
 // helicopter, jetpack and aeroplane among buildings: walls stop them, the first two can land on any roof (solid.js)
 function vehicleFly(g, x0, y0, z0) {

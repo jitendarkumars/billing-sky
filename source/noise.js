@@ -247,7 +247,8 @@ const SITES = [
 ];
 SITES.forEach((S, i) => { S.i = i; S.p[0][0] = -95000 - Math.floor(i / 5) * 30000; S.p[0][1] = -75000 + (i % 5) * 30000; S.cx = S.p[0][0]; S.cz = S.p[0][1]; S.wl = S.p[0][2] - (S.p[5][3] < 0 ? S.p[5][1] : 6); S.alt = S.p[0][3]; });
 // the grid: five sites a row along z, rows every 30 km further west (row 0 centred on x = -95000)
-function siteIdx(x, z) { return Math.min(SITES.length - 1, (x < -110000 ? (Math.floor((-110000 - x) / 30000) + 1) * 5 : 0) + Math.max(0, Math.min(4, Math.floor((z + 90000) / 30000)))); }
+let siteGate = null;   // while the sites are still being built behind the menu: finishes them before anything can ask about one (game.js)
+function siteIdx(x, z) { if (siteGate !== null) siteGate(); return Math.min(SITES.length - 1, (x < -110000 ? (Math.floor((-110000 - x) / 30000) + 1) * 5 : 0) + Math.max(0, Math.min(4, Math.floor((z + 90000) / 30000)))); }
 function siteRiverX(S, lz) { return S.p[1][3] + Math.sin(lz * 0.0006) * 300; }
 // with real ground, the game's own river (kept for the ghats and tasks by the landmark) only runs where the land is at the
 // landmark's level, and fades out 2 km up and down stream, leaving the real rivers
@@ -267,10 +268,13 @@ function siteIsle(s, lx, lz) {
 }
 function siteHeight(x, z) {
   const S = SITES[siteIdx(x, z)], P = S.p, lx = x - S.cx, lz = z - S.cz, base = P[0][2], wl = base - 6;
-  let h = siteProc(S, x, z);
-  if (S.dem) h = demLand(S.i, lx, lz, base, h);   // the real ground (dem.js)
   const pd = Math.sqrt(lx * lx + lz * lz), kp = 1 - smoothstep(P[2][3], P[2][3] * 2.2, pd);
-  h = h * (1 - kp) + base * kp;
+  let h = base;
+  if (kp < 1) {   // (on the landmark's plateau the land is level: no need to work out what it replaces)
+    h = siteProc(S, x, z);
+    if (S.dem) h = demLand(S.i, lx, lz, base, h);   // the real ground (dem.js)
+    h = h * (1 - kp) + base * kp;
+  }
   if (S.dem) {
     h = demPads(S.i, lx, lz, h);
     const wr = demWaterD(S.i, lx, lz, kp);   // real coast or lake
