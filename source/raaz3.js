@@ -1,0 +1,106 @@
+// ---- "The Lost Sounds": the third story of the missions (raaz.js). A radio maker's six old tapes were wiped by a magnet. You
+// fly out with a recorder and catch the sounds again: a stone, a rocket, a hall, the water, a horn, and one tape that was
+// never wiped at all. Two kinds of step are new here: hark (find it by ear, then stand still to record it) and tune (hear a
+// few notes or drum words, then play them back). Open from the start, beside the other two stories.
+// The people and the tapes are made up; what is said about the places is real (andar2.js and places.js, and these):
+// Thumba's church: theprint.in/india (1728869), onmanorama.com (2019/11/26); Meenakshi's musical pillars: madurai.nic.in,
+// incredibleindia.gov.in; drum words: en.wikipedia.org/wiki/Konnakol; Dudhsagar: goa.gov.in/places/dudhsagar-waterfalls;
+// Hemis and its long horns: incredibleindia.gov.in; Akka Mahadevi: en.wikipedia.org/wiki/Akka_Mahadevi; Akashvani: amarchitrakatha.com ----
+Object.assign(RAAZ_WHO, {
+  usha: ['📻', 'Usha Didi', 'Usha'], raja: ['📱', 'Ringtone Raja'], leela: ['🐟', 'Leela Chechi'], valli: ['💃', 'Valli'],
+  tony: ['🎺', 'Tony Uncle'], stanzin: ['📯', 'Stanzin'], appa: ['🎧', 'Raghavan Appa', 'Appa'],
+});
+Object.assign(RAAZ_LOOK, {
+  usha: { head: 'headw', top: [0.16, 0.3, 0.6], low: [0.9, 0.86, 0.76], cap: [0.16, 0.12, 0.1], skirt: 'skirt', shawl: [0.95, 0.45, 0.2] },
+  raja: { head: 'headcap', top: [0.62, 0.16, 0.7], low: [0.12, 0.12, 0.16], cap: [0.2, 0.95, 0.65] },
+  leela: { head: 'headw', top: [0.1, 0.5, 0.55], low: [0.94, 0.9, 0.8], cap: [0.22, 0.2, 0.19], skirt: 'robe' },
+  valli: { head: 'headw', top: [0.9, 0.5, 0.08], low: [0.7, 0.1, 0.26], cap: [0.1, 0.08, 0.07], skirt: 'skirt', shawl: [0.7, 0.1, 0.26] },
+  tony: { head: 'headcap', top: [0.96, 0.95, 0.9], low: [0.16, 0.2, 0.34], cap: [0.88, 0.8, 0.6] },
+  stanzin: { head: 'headcap', top: [0.5, 0.09, 0.12], low: [0.5, 0.09, 0.12], cap: [0.9, 0.68, 0.14], skirt: 'robe', shawl: [0.72, 0.14, 0.12] },
+  appa: { head: 'headcap', top: [0.95, 0.94, 0.9], low: [0.95, 0.94, 0.9], cap: [0.82, 0.81, 0.8], skirt: 'robe', shawl: [0.55, 0.5, 0.45] },
+});
+RAAZ_BOOKS.push({ icon: '📻', title: 'The Lost Sounds', page: 'Sound', pages: 'sounds', end: 'the programme is on the air', done: 'The programme is on the air. All of India is listening!',
+  about: 'Six old radio tapes were wiped by a magnet. Find their sounds again by ear, all over India, before Usha\'s father can no longer hear them.' });
+RAAZ.push(
+  { id: 'belum', b: 2, w: 4, icon: '🪨', title: 'The Stone That Sings', place: 'Srisailam', coins: 60, about: 'Deep in a cave, stones ring like bells. Can you play back their tune?',
+    page: ['The Cave of Seven Notes', 'In the Belum Caves the hanging stones of Saptasvarala Guha ring when you knock on them softly. An underground river cut the passages, which run for more than 3 km.'],
+    steps: [
+      ['meet', 'Belum Caves', 'Meet Usha Didi near the Belum Caves', { who: 'usha', after: [['usha', 'You fly? Wonderful. I am Usha, from the radio. My father recorded the sounds of India, on six reels of tape.'], ['usha', 'I put them down next to a big loudspeaker. A loudspeaker has a magnet, and a magnet wipes tape. All gone.'], ['usha', 'Appa is losing his hearing. I want him to hear them once more. The first label says: "Stone, singing."']] }],
+      ['see', 'Belum Caves', 'Knock on the singing stones inside', { see: 'notes', after: [['usha', 'Sa, Re, Ga, Ma... from a stone! Let me try. I will knock, and you play it back to me.']] }],
+      ['tune', '', 'Play the tune back', { who: 'usha', names: ['Sa', 'Ga', 'Pa', 'Ni'], deg: [0, 4, 7, 11], notes: [[0, 2], [0, 1, 2], [2, 3, 1, 0]], after: [['usha', 'Every note! You have ears like my father\'s. The tape is turning, I have it.'], ['usha', 'On the label he added: "And the river that cut the stone." There is a stream down there.']] }],
+      ['see', 'Belum Caves', 'Find the hidden stream inside', { see: 'river', after: [['usha', 'They call it Patalaganga, the Ganga of the world below. Too quiet for my microphone, though.'], ['usha', 'The Krishna has a place of the same name, down below Srisailam. Let us listen for water there.']] }],
+      ['hark', 'Pathala Ganga', 'Find the sound of the river by ear', { snd: 'water', after: [['usha', 'Got it! Now, who is that boy with the phone? Hey! That is my recorder!']] }],
+      ['chase', 'Pathala Ganga', 'Catch Ringtone Raja', { who: 'raja', len: 280, after: [['raja', 'Okay, okay! I am Ringtone Raja. I sell sounds, ten rupees each. Singing stone, very rare, big hit!'], ['usha', 'A sound belongs to the place it comes from. Give it back, please.'], ['raja', 'Take it, take it. But tell me, what is on the last tape? The label is only a circle!']] }],
+      ['ask', '', 'Answer Usha\'s question', { who: 'usha', q: ['For my notebook, so nobody does it again: why did the tapes go blank?', 'A magnet wipes sound tape', ['They got wet in the river', 'They were played too loud', 'Old tapes sing only once'], 'A tape keeps sound as a pattern of tiny magnetic marks. A strong magnet close by can wipe the pattern away.'] }],
+      ['meet', 'Belum Caves', 'Tell Usha Didi the first sound is safe', { who: 'usha', after: [['usha', 'One down, five to go. Raja is right, the last label is only a circle. Appa will not say what it was. He just smiles.']] }],
+    ] },
+  { id: 'thumba', b: 2, w: 29, icon: '🚀', title: 'Three, Two, One', place: 'Thumba', coins: 75, about: 'A church that became a rocket station, and a loud sound you have to be quick for.',
+    page: ['The Church That Gave Its Place', 'In the 1960s the bishop asked the people of St Mary Magdalene\'s church at Thumba if scientists could have their place by the sea. They agreed, and the church became the first office of India\'s rocket station.'],
+    steps: [
+      ['meet', 'Space Museum Thumba', 'Meet Usha Didi near the Space Museum', { who: 'usha', after: [['usha', 'The second label says: "Fire, counting backwards." Only one thing in the world counts backwards.']] }],
+      ['see', 'Space Museum Thumba', 'Look at the first office inside', { see: 'office', after: [['usha', 'Rockets, from a prayer room! There is a woman on the beach who knows the story. She sells fish near Thumba.']] }],
+      ['lead', 'Thumba', 'Walk with Leela Chechi', { who: 'leela', len: 170, after: [['leela', 'He sat just there with his machine. "Now the sea, Leela," he said. "The rocket needs the sea behind it."']],
+        talk: [['leela', 'A radio man with a tape machine? I remember! I was a small girl. He gave me a toffee to be quiet.'], ['leela', 'This was our church. One Sunday the bishop asked us all: may the scientists have this place?'], ['leela', 'And the people said yes. My mother too. We built a new church up the road, and here they built rockets.'], ['leela', 'They brought the parts on a bicycle! We laughed so much. Then it went up, and nobody laughed.']] }],
+      ['hark', 'Veli Lagoon', 'Find the sound of the waves by ear', { snd: 'wave', after: [['usha', 'That is the sea he wanted. Now the fire. Run back, they are about to launch the model!']] }],
+      ['race', 'Space Museum Thumba', 'Get back to the museum before the launch', { slack: 50, after: [['usha', 'Just in time! Go in, go in. And hold the microphone with both hands.']] }],
+      ['see', 'Space Museum Thumba', 'Launch the model rocket inside', { see: 'launch', after: [['usha', 'Three, two, one... oh, listen to that! My needle jumped right off the dial.']] }],
+      ['air', 'Thumba', 'Fly high over the launch site', { h: 200, after: [['usha', 'From up there you see why they came: the beach on one side, the whole open sea on the other.']] }],
+      ['ask', '', 'Answer Usha\'s question', { who: 'usha', q: ['Leela Chechi laughed at how the rocket parts came to the launch site. How did they come?', 'By bicycle', ['By elephant', 'By submarine', 'On a kite'], 'There was hardly a road then, so parts came by bicycle and by bullock cart. The first rocket flew from here on 21 November 1963.'] }],
+      ['meet', 'Space Museum Thumba', 'Tell Usha Didi the second sound is safe', { who: 'usha', after: [['usha', 'Two! I played it down the telephone to Appa. He said: "Louder." Then he said: "Madurai. Go and clap."']] }],
+    ] },
+  { id: 'madurai', b: 2, w: 21, icon: '👏', title: 'The Hall That Answers', place: 'Madurai', coins: 85, about: 'Drum words, a palace hall, and Ringtone Raja in a very slow auto.',
+    page: ['Pillars With a Voice', 'By the thousand-pillared hall of the Meenakshi Temple stand musical pillars. Tap them softly and they give different notes.'],
+    steps: [
+      ['meet', 'Thirumalai Nayakkar Palace', 'Meet Usha Didi near the Nayakkar Palace', { who: 'usha', after: [['usha', 'Label three: "A hall, answering." A dancer practises in this palace. She says the hall claps back.']] }],
+      ['see', 'Thirumalai Nayakkar Palace', 'Stand under the great dome', { see: 'dome', after: [['valli', 'Shh. Hear how long my step stays in the air? I am Valli. The floor is my drum, and the roof is my friend.'], ['valli', 'Do you speak drum? We say the beats before we dance them. Ta, ka, di, mi. Say after me!']] }],
+      ['tune', '', 'Say Valli\'s drum words back', { who: 'valli', hit: 1, names: ['Ta', 'Ka', 'Di', 'Mi'], deg: [0, 5, -3, 9], notes: [[0, 1, 2], [0, 1, 2, 3], [0, 0, 2, 3, 1]], after: [['valli', 'Aha! Your tongue can dance. Now my feet, your voice, and the hall answers us both.'], ['usha', 'It is on the tape. Where did I put the tape? RAJA! He is in that auto!']] }],
+      ['tail', 'Thirumalai Nayakkar Palace', 'Follow Raja\'s auto without being seen', { veh: 'auto', len: 380, after: [['raja', 'Fine, here is your tape. I only wanted to hear it on big speakers. You know my own phone? It never rings.']] }],
+      ['photo', 'Meenakshi Temple', 'Take a picture of the Meenakshi Temple', { after: [['valli', 'By its great hall stand pillars that give notes when you tap them. We only take a picture. They are very old, and tired of knuckles.']] }],
+      ['hark', 'Vandiyur Mariamman Teppakulam', 'Find the temple bell by ear', { snd: 'bell', after: [['usha', 'A bell over water. He would have loved that. I will put it at the very end of the tape.']] }],
+      ['ask', '', 'Answer Valli\'s question', { who: 'valli', q: ['My grandmother says the beats and my feet dance them. What is speaking the drum beats called?', 'Konnakol', ['Kolam', 'Kathakali', 'Karimeen'], 'Konnakol is the art of speaking drum beats in the music of South India. Ta ka di mi makes four.'] }],
+      ['meet', 'Thirumalai Nayakkar Palace', 'Tell Usha Didi the third sound is safe', { who: 'usha', after: [['usha', 'Three! Appa tapped it out on the table, ta ka di mi, all through his lunch. The next label is wet. Goa!']] }],
+    ] },
+  { id: 'goa', b: 2, w: 34, icon: '💦', title: 'The Sea of Milk', place: 'Goa', coins: 90, about: 'A trumpet player, a bag of letters on the wind, and a waterfall you hear before you see it.',
+    page: ['Dudhsagar', 'The name means sea of milk. The Mandovi river falls more than 300 metres here and turns white with foam, and a railway line crosses in front of it.'],
+    steps: [
+      ['meet', 'Basilica of Bom Jesus', 'Meet Usha Didi near the Basilica', { who: 'usha', after: [['usha', 'The fourth label is washed out. I can read "milk" and "Tony". Milk does not make a sound, does it?'], ['usha', 'Tony was a trumpet player. They say he polishes the candle stands in this church every Friday.']] }],
+      ['see', 'Basilica of Bom Jesus', 'Look at the altar inside', { see: 'altar', after: [['tony', 'Careful, I just polished that. You want Tony? I am Tony. Come and see me in Fontainhas, I talk better when I walk.']] }],
+      ['lead', 'Fontainhas', 'Walk with Tony Uncle', { who: 'tony', len: 170, after: [['tony', 'Go and listen to it. Then you will know why I never tried to play louder than a river.']],
+        talk: [['tony', 'So you fly for Raghavan\'s girl! Her father and I went to the great falls in one jeep, with one umbrella.'], ['tony', 'I was to play my trumpet at the bottom. I blew until I was purple. You know what he recorded?'], ['tony', 'Water. Only water! Not one note of me. He laughed so much that he dropped the umbrella.'], ['tony', 'Dudhsagar. The sea of milk. You hear it first, then you feel it, and last of all you see it.']] }],
+      ['hark', 'Dudhsagar Falls', 'Find the roar of the falls by ear', { snd: 'fall', after: [['usha', 'I am soaked, and I am so happy! And somebody has sent the radio a whole bag of... oh no, the wind!']] }],
+      ['sky', 'Mollem Forest', 'Catch the listeners\' letters in the sky', { n: 5, after: [['usha', 'All five! Listen: "Dear radio, please play the old sounds again." They never forgot him.']] }],
+      ['land', 'Palolem Beach', 'Land in the ring by Palolem Beach', { after: [['tony', 'Nice landing! Sit down. I have played at four hundred weddings, and I still cannot play a waterfall.']] }],
+      ['ask', '', 'Answer Tony\'s question', { who: 'tony', q: ['So tell your listeners what it means. What is Dudhsagar?', 'Sea of milk', ['River of gold', 'King of the jungle', 'Father of trumpets'], 'Dudh is milk and sagar is sea. The falling water turns to white foam.'] }],
+      ['meet', 'Basilica of Bom Jesus', 'Tell Usha Didi the fourth sound is safe', { who: 'usha', after: [['usha', 'Four! He had to hold the phone to his good ear, and he said: "Where is Tony?" Then he laughed until he coughed.']] }],
+    ] },
+  { id: 'horn', b: 2, w: 26, icon: '📯', title: 'Breath of the Mountain', place: 'Ladakh', coins: 100, about: 'A horn longer than a man, thin air, and Ringtone Raja at the end of the road.',
+    page: ['The Long Horns', 'At the Hemis festival in Ladakh, monks in masks dance slowly in the courtyard to drums, cymbals and dungchen: horns so long that they rest on the ground.'],
+    steps: [
+      ['meet', 'Thiksey Monastery', 'Meet Usha Didi near Thiksey Monastery', { who: 'usha', after: [['usha', 'Walk slowly here, the air is thin. Label five says: "The mountain, breathing out." Ask inside.']] }],
+      ['see', 'Thiksey Monastery', 'Turn the prayer wheels inside', { see: 'wheel', after: [['stanzin', 'Good, you turned them the right way. I am Stanzin. You want the mountain\'s breath? I have to blow it.'], ['stanzin', 'We practise at Hemis. Come to me there. Bring your ears and a warm hat.']] }],
+      ['lead', 'Hemis Monastery', 'Walk with Stanzin', { who: 'stanzin', len: 170, after: [['stanzin', 'Wait a little and listen. My teacher is starting, somewhere behind the walls.']],
+        talk: [['stanzin', 'The horn is called dungchen. It is longer than I am! At the festival two of us blow, one after the other.'], ['stanzin', 'So the sound never stops to breathe in. People think it is one very long breath.'], ['stanzin', 'The first time I tried, it made a noise like a yak with a cold. The whole courtyard fell down laughing.'], ['stanzin', 'My teacher did not laugh. He said: "The yak is also a mountain sound. Again."']] }],
+      ['hark', 'Hemis Monastery', 'Find the long horn by ear', { snd: 'horn', after: [['usha', 'I felt it in my ribs. And there is Raja again, up by the Shanti Stupa, with his phone in the air!']] }],
+      ['chase', 'Shanti Stupa', 'Catch Ringtone Raja', { who: 'raja', len: 260, after: [['raja', 'Stop... no air... I stopped! I did not steal anything this time. Look. I switched the phone off.'], ['raja', 'That horn. I wanted to sell it, and then I forgot to press the button. I just... listened.']] }],
+      ['choice', '', 'Decide about Raja', { who: 'raja', q: ['Raja looks at his shoes. "I know how to put sounds on every phone in India," he says. "Could that be useful to a radio?" What do you say?', ['Yes: come and work for the programme', 'First say sorry to Usha properly']],
+        say: [[['raja', 'Me? On the radio? My mother will faint. I will need a shirt with a collar.'], ['usha', 'You will carry the batteries. We start with batteries.']], [['raja', 'Usha Didi, I am sorry. I took your father\'s sounds, and I did not even ask his name.'], ['usha', 'His name is Raghavan. Now you may carry the batteries.']]] }],
+      ['photo', 'Nubra Dunes', 'Take a picture of the Nubra Dunes for Appa', { after: [['usha', 'Sand dunes, up here among the snow! He always said that nobody believed him.']] }],
+      ['ask', '', 'Answer Stanzin\'s question', { who: 'stanzin', q: ['Before you go, so you turn them well everywhere. Which way do you turn a prayer wheel?', 'Clockwise', ['Anticlockwise', 'Any way, but fast', 'You must not turn it'], 'Clockwise, the same way as you walk round a stupa. A prayer is written inside, and turning it sends the prayer out.'] }],
+      ['meet', 'Thiksey Monastery', 'Tell Usha Didi the fifth sound is safe', { who: 'usha', after: [['usha', 'Five. Only the circle is left. And now Appa says: "Come to Puducherry, all of you. I will show you the last one."']] }],
+    ] },
+  { id: 'mauna', b: 2, w: 84, icon: '🔮', title: 'The Empty Tape', place: 'Puducherry', coins: 130, about: 'The last tape has no name, only a circle. What did he record?',
+    page: ['A Place for Quiet', 'The Matrimandir stands in Auroville, near Puducherry, a great golden sphere. Nobody speaks in its white inner chamber. A mirror on the roof sends one ray of sun down onto a globe of glass.'],
+    steps: [
+      ['meet', 'Puducherry', 'Meet Usha Didi in Puducherry', { who: 'usha', after: [['usha', 'He is waiting by the sea, in his good shirt. Be patient with him, he hears only the low sounds now.']] }],
+      ['lead', 'Puducherry', 'Walk with Raghavan Appa', { who: 'appa', len: 170, after: [['appa', 'The sixth one? Go to the big golden ball and take a picture. Then you will know what the circle is.']],
+        talk: [['appa', 'So you are the one who flies. You gave me back my stone, my rocket, my hall, my river and my horn.'], ['appa', 'For forty years I ran after sounds. Trains, temples, frogs. My wife said I married a microphone.'], ['appa', 'They were played on the radio, and people wrote to me: "I have never been there, but now I have heard it."'], ['appa', 'Usha is sad about the last tape. She thinks the magnet took it. Shall I tell you a secret? Not yet!']] }],
+      ['photo', 'Matrimandir', 'Take a picture of the Matrimandir', { after: [['usha', 'A golden circle! That is what he drew on the label. But what is there to hear?']] }],
+      ['see', 'Matrimandir', 'Look at the globe of glass inside', { see: 'globe', after: [['usha', 'One ray of sun, one globe. And my needle is not moving. Is the recorder broken?']] }],
+      ['see', 'Matrimandir', 'Sit down in the silence', { see: 'hush', after: [['usha', 'Oh. OH. It was never wiped. The sixth tape was always like this. He recorded the silence!']] }],
+      ['hark', 'Paradise Beach', 'Find Appa\'s last quiet place by ear', { snd: 'wave', rec: 8, after: [['appa', 'You stood still for eight whole seconds. Most people cannot do it.'], ['appa', 'Every sound needs a little silence round it, or you cannot hear where it begins. So I kept that one best of all.']] }],
+      ['tune', '', 'Play the programme\'s tune with Appa', { who: 'appa', names: ['Sa', 'Re', 'Ga', 'Pa'], deg: [0, 2, 3, 7], notes: [[0, 1, 2], [3, 2, 1, 0], [0, 1, 2, 3, 2], [3, 2, 1, 2, 1, 0]], after: [['appa', 'I felt that one in the table, with my fingers. You see? There is more than one way to hear.'], ['raja', 'Batteries are in! Sir, we are ready. Somebody has to carry the aerial. High up. Very high up.']] }],
+      ['air', 'Puducherry', 'Carry the aerial high over Puducherry', { h: 220, after: [['usha', 'This is the radio. You are listening to the sounds of India, recorded by Raghavan, and by a friend who flies.']] }],
+      ['ask', '', 'Answer Appa\'s question', { who: 'appa', q: ['One last thing, and you of all people should know it. India\'s radio is called Akashvani. What does that mean?', 'Voice from the sky', ['Song of the sea', 'Box that talks', 'Wire under the ground'], 'Akash is sky and vani is voice. It is the Indian name of All India Radio.'] }],
+      ['meet', 'Puducherry', 'Hear the end of the programme with Appa', { who: 'appa', after: [['appa', 'Stone, rocket, hall, river, horn. And then the last one. Listen... Do you hear it? Nothing. Beautiful.'], ['usha', 'All over India they are sitting quite still, the whole country, listening to nothing at all. Thank you.']] }],
+    ] },
+);

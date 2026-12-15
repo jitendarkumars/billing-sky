@@ -1,0 +1,78 @@
+# a twin-engine airliner, 26.5 m long and 26 m across (a third under full size, to suit the game's cameras). The wheels are
+# airgear.forma, so they can be put away. Front -y; origin as the game's aeroplane: the wheels stand 1.9 m below it
+def o(r, c, n=28) = [(r * cos(2 * pi * i / n), c + r * sin(2 * pi * i / n)) for i in range(n)]
+def hull(g) = loft([(-13.9, o(0.13 + g, 1.5)), (-13.2, o(0.3 + g, 1.4)), (-11.5, o(0.66 + g, 1.17)), (-9.5, o(1.02 + g, 0.9)), (-7.5, o(1.28 + g, 0.67)), (-5.5, o(1.35 + g, 0.6)), (0, o(1.35 + g, 0.6)), (5, o(1.35 + g, 0.6)), (8, o(1.35 + g, 0.6)), (9.2, o(1.315 + g, 0.575)), (10.3, o(1.19 + g, 0.51)), (11.3, o(0.95 + g, 0.42)), (12.0, o(0.67 + g, 0.34)), (12.42, o(0.38 + g, 0.28)), (12.6, o(0.1 + g, 0.26))], segs=28) | rot(90,0,0)
+body = hull(0) | smooth(40) | mat("white", color=(0.95,0.95,0.96), metallic=0.75)
+# livery: a saffron and a green line along the sides, sweeping up over the tail
+_s1 = box(4, 17.2, 0.16, at=(0,-0.9,0.42))
+line1 = hull(0.012) | intersect(_s1) | smooth(40) | mat("saffron", color=(1,0.5,0.1), metallic=0.7)
+_s2 = box(4, 17.2, 0.1, at=(0,-0.9,0.24))
+line2 = hull(0.012) | intersect(_s2) | smooth(40) | mat("green", color=(0.06,0.45,0.2), metallic=0.7)
+_s3 = extrude2d([(7.7,0.16),(8.4,0.5),(10.9,3.4),(13.6,3.4),(13.6,0.2),(10.5,-0.6)],-2,2) | rot(90,0,0) | rot(0,0,90)
+tailp = hull(0.014) | intersect(_s3) | smooth(40) | mat("green", color=(0.06,0.45,0.2), metallic=0.7)
+belly = hull(0.01) | intersect(box(4, 18, 1.0, at=(0,-0.5,-0.75))) | smooth(40) | mat("grey", color=(0.62,0.64,0.68), metallic=0.5)
+# cockpit glass: six panes
+_w1 = extrude2d([(-11.42,0.78),(-11.02,1.22),(-10.42,1.28),(-10.2,0.84)],-2,2) | rot(90,0,0) | rot(0,0,90)
+_post = box(0.05, 3, 3, at=(0,-11,1))
+_pa = box(0.05, 3, 3) | rot(0,0,52) | move(0.6,-10.95,1)
+_pb = box(0.05, 3, 3) | rot(0,0,-52) | move(-0.6,-10.95,1)
+glass = hull(0.016) | intersect(_w1) | cut(_post) | cut(_pa) | cut(_pb) | smooth(40) | mat("glass", color=(0.05,0.08,0.12), metallic=1)
+# cabin windows and doors
+_win = cyl(0.1, 2.62, segs=8, axis=x) | scale(1,0.8,1.25) | mat("glow_win", color=(0.1,0.13,0.18))
+wins = inst(_win, at=[(0, -7.0 + 0.52 * i, 0.98) for i in range(28)])
+_dr = box(4, 0.62, 1.35) | cut(box(5, 0.56, 1.29))
+_df = _dr | move(0,-8.35,0.78)
+_db = _dr | move(0,7.75,0.86)
+doorf = hull(0.013) | intersect(_df) | mat("line", color=(0.4,0.42,0.46))
+doorr = hull(0.013) | intersect(_db) | mat("line", color=(0.4,0.42,0.46))
+# wings: a real aerofoil, swept back, with the kink by the engines
+def foil(c, t, y, z) = [(-z - t*c*0.0, y), (-z - t*c*0.42, y + c*0.05), (-z - t*c*0.62, y + c*0.16), (-z - t*c*0.66, y + c*0.34), (-z - t*c*0.5, y + c*0.6), (-z - t*c*0.22, y + c*0.84), (-z, y + c), (-z + t*c*0.1, y + c*0.84), (-z + t*c*0.26, y + c*0.6), (-z + t*c*0.36, y + c*0.34), (-z + t*c*0.34, y + c*0.16), (-z + t*c*0.24, y + c*0.05)]
+_wing = loft([(0.4, foil(6.6,0.13,-3.9,-0.22)), (4.6, foil(4.0,0.115,-1.65,0.12)), (12.4, foil(1.5,0.1,2.35,0.8))]) | rot(0,90,0) | smooth(35) | mat("wing", color=(0.84,0.85,0.88), metallic=0.65)
+wingr = _wing
+wingl = _wing | scale(-1,1,1)
+_flap = loft([(1.6, foil(1.1,0.1,2.25,-0.16)), (4.6, foil(0.9,0.1,2.1,0.1)), (9.2, foil(0.62,0.1,2.45,0.5))]) | rot(0,90,0) | mat("flap", color=(0.68,0.7,0.74), metallic=0.5)
+flapr = _flap
+flapl = _flap | scale(-1,1,1)
+_fair = revolve([(0,-1),(0.5,-0.87),(0.87,-0.5),(1,0),(0.87,0.5),(0.5,0.87),(0,1)],segs=8) | scale(0.14,0.92,0.18) | smooth(60) | mat("wing", color=(0.84,0.85,0.88), metallic=0.65)
+fairs = inst(_fair, at=[(3.1,1.9,-0.28),(-3.1,1.9,-0.28),(6.2,2.15,0.02),(-6.2,2.15,0.02),(8.6,2.5,0.24),(-8.6,2.5,0.24)])
+# sharklets
+def fin2(c, t, x, y) = [(x, y), (x + t, y + c*0.2), (x + t, y + c*0.55), (x, y + c), (x - t, y + c*0.55), (x - t, y + c*0.2)]
+_shark = loft([(0.76, fin2(1.5,0.07,12.36,2.35)), (1.2, fin2(1.25,0.06,12.72,2.75)), (2.5, fin2(0.55,0.03,12.98,3.75))]) | smooth(35) | mat("saffron", color=(1,0.5,0.1), metallic=0.7)
+sharkr = _shark
+sharkl = _shark | scale(-1,1,1)
+# engines: an open nacelle with a polished lip, fan blades and a spinner, the hot core and its cone
+_hole = cyl(0.665,3.2,segs=28,axis=y) | move(0,-0.8,0)
+_nac = revolve([(0.66,1.72),(0.76,1.74),(0.82,1.55),(0.85,0.9),(0.83,0.0),(0.72,-1.2),(0.6,-1.25),(0.62,-0.9),(0.66,0.6)],segs=28) | rot(90,0,0) | cut(_hole) | smooth(35) | mat("white", color=(0.95,0.95,0.96), metallic=0.75)
+_lip = torus(0.715,0.062) | rot(90,0,0) | move(0,-1.7,0) | smooth(60) | mat("steel", color=(0.75,0.77,0.8), metallic=1)
+_disc = cyl(0.68,0.05,segs=24,axis=y) | move(0,-0.95,0) | mat("dark", color=(0.06,0.065,0.075))
+_bl = box(0.1,0.05,0.5) | rot(0,0,38) | move(0,-1.06,0.4) | mat("blade", color=(0.36,0.38,0.42), metallic=1)
+_spin = revolve([(0,0.42),(0.08,0.36),(0.17,0.18),(0.2,0),(0,0)],segs=14) | rot(90,0,0) | move(0,-1.05,0) | smooth(40) | mat("dark2", color=(0.2,0.21,0.24), metallic=0.6)
+_core = revolve([(0,1.0),(0.5,1.0),(0.5,0.6),(0.34,-0.5),(0,-0.5)],segs=18) | rot(90,0,0) | move(0,1.35,0) | smooth(35) | mat("hot", color=(0.34,0.32,0.31), metallic=0.8)
+_cone = revolve([(0,-0.75),(0.22,0.1),(0.22,0.7),(0,0.7)],segs=12) | rot(90,0,0) | move(0,1.6,0) | smooth(40) | mat("hot2", color=(0.24,0.22,0.21), metallic=0.8)
+_ring = cyl(0.858,0.3,segs=28,axis=y) | move(0,-0.5,0) | smooth(35) | mat("saffron", color=(1,0.5,0.1), metallic=0.7)
+e1 = inst(_nac, at=[(4.6,-2.5,-0.92),(-4.6,-2.5,-0.92)])
+e2 = inst(_lip, at=[(4.6,-2.5,-0.92),(-4.6,-2.5,-0.92)])
+e3 = inst(_disc, at=[(4.6,-2.5,-0.92),(-4.6,-2.5,-0.92)])
+_fan = _bl | radial(18, r=0, axis=y)
+e4 = inst(_fan, at=[(4.6,-2.5,-0.92),(-4.6,-2.5,-0.92)])
+e5 = inst(_spin, at=[(4.6,-2.5,-0.92),(-4.6,-2.5,-0.92)])
+e6 = inst(_core, at=[(4.6,-2.5,-0.92),(-4.6,-2.5,-0.92)])
+e7 = inst(_cone, at=[(4.6,-2.5,-0.92),(-4.6,-2.5,-0.92)])
+_pyl = extrude2d([(-3.4,-0.15),(-1.8,0.25),(0.6,0.2),(0.5,-0.1),(-1.3,-0.32)],-0.11,0.11) | rot(90,0,0) | rot(0,0,90) | mat("wing", color=(0.84,0.85,0.88), metallic=0.65)
+pyl = inst(_pyl, at=[(4.6,0,0),(-4.6,0,0)])
+# tail
+def tf(c, t, y) = [(0, y), (t, y + c*0.12), (t*1.15, y + c*0.35), (t*0.6, y + c*0.75), (0, y + c), (-t*0.6, y + c*0.75), (-t*1.15, y + c*0.35), (-t, y + c*0.12)]
+fin0 = loft([(1.3, tf(4.4,0.19,8.1)), (1.95, tf(3.5,0.17,9.3)), (4.6, tf(2.6,0.13,10.95))]) | smooth(35) | mat("green", color=(0.06,0.45,0.2), metallic=0.7)
+fin1 = loft([(4.6, tf(2.6,0.13,10.95)), (5.3, tf(2.35,0.12,11.38))]) | smooth(35) | mat("white", color=(0.95,0.95,0.96), metallic=0.75)
+fin2p = loft([(5.3, tf(2.35,0.12,11.38)), (6.5, tf(1.9,0.1,12.1))]) | smooth(35) | mat("saffron", color=(1,0.5,0.1), metallic=0.7)
+disc = cyl(0.62,0.36,segs=24,axis=x) | move(0,12.0,3.45) | mat("white", color=(0.95,0.95,0.96), metallic=0.75)
+chak = pipe(0.5,0.42,0.39) | rot(0,90,0) | move(0,12.0,3.45) | mat("navy", color=(0.06,0.1,0.35), metallic=0.5)
+_spoke = box(0.385,0.03,0.9) | mat("navy", color=(0.06,0.1,0.35), metallic=0.5)
+spokes = inst(_spoke, at=[(0,12.0,3.45) for i in range(6)], rot=[(30*i,0,0) for i in range(6)])
+_tp = loft([(0.2, foil(2.5,0.1,10.2,1.28)), (4.9, foil(1.1,0.09,12.75,1.75))]) | rot(0,90,0) | smooth(35) | mat("wing", color=(0.84,0.85,0.88), metallic=0.65)
+tpr = _tp
+tpl = _tp | scale(-1,1,1)
+apu = cyl(0.11,0.12,segs=10,axis=y) | move(0,13.92,1.5) | mat("dark", color=(0.06,0.065,0.075))
+fairing = revolve([(0,-1),(0.38,-0.92),(0.71,-0.71),(0.92,-0.38),(1,0),(0.92,0.38),(0.71,0.71),(0.38,0.92),(0,1)],segs=14) | scale(1.2,4.0,0.5) | move(0,-0.4,-0.62) | smooth(60) | mat("grey", color=(0.62,0.64,0.68), metallic=0.5)
+_ant = extrude2d([(0,0),(0.4,0),(0.34,0.26),(0.16,0.26)],-0.02,0.02) | rot(90,0,0) | rot(0,0,90) | mat("white", color=(0.95,0.95,0.96), metallic=0.75)
+ants = inst(_ant, at=[(0,-5.2,1.93),(0,1.0,1.93)])

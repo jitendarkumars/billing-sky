@@ -1,0 +1,8 @@
+# a Konark chariot wheel: radius 1, thickness 1, axle along y: rim, eight broad and eight thin spokes, hub
+rim = pipe(1.0,0.84,1.0) | rot(90,0,0) | mat("tint", color=(1,1,1))
+_s = box(0.14,0.7,0.7,at=(0,0,0.5)) | mat("tint", color=(1,1,1))
+_t = box(0.045,0.5,0.7,at=(0,0,0.5)) | mat("tint_d", color=(0.82,0.82,0.82))
+broad = inst(_s, at=[(0,0,0) for i in range(8)], rot=[(0,i*45,0) for i in range(8)])
+thin = inst(_t, at=[(0,0,0) for i in range(8)], rot=[(0,i*45+22.5,0) for i in range(8)])
+hub = cyl(0.2,1.3,segs=12,axis=y) | mat("tint", color=(1,1,1))
+back = cyl(0.86,0.2,segs=20,axis=y) | mat("tint_dark", color=(0.42,0.4,0.4))

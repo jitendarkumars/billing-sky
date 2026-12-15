@@ -1,0 +1,32 @@
+# a river launch of the Sundarbans, 14 m: a wooden hull in the colour it is given, a long cabin with a railed upper deck and
+# awning, a wheelhouse. Waterline at z = 0, bow -y
+def u(w, d, t, n=14) = [(w * cos(pi + pi * i / n), t + d * sin(pi + pi * i / n)) for i in range(n + 1)]
+hull = loft([(-7, u(1.2, 1.0, 1.15)), (-5, u(1.6, 1.4, 1.05)), (-1, u(1.9, 1.5, 0.95)), (3, u(1.75, 1.45, 1.1)), (5.4, u(0.95, 1.3, 1.45)), (6.6, u(0.35, 1.0, 1.8)), (7.1, u(0.08, 0.6, 2.0))]) | rot(90,0,0) | smooth(40) | mat("tint", color=(1,1,1), metallic=0.4)
+_g = tube([(1.22,7,1.18),(1.64,5,1.08),(1.94,1,0.98),(1.79,-3,1.13),(0.98,-5.4,1.48),(0.37,-6.6,1.83),(0.04,-7.15,2.05)],r=0.07) | smooth(60) | mat("red", color=(0.72,0.14,0.1), metallic=0.3)
+g1 = _g
+g2 = _g | scale(-1,1,1)
+deck = box(2.3, 9.8, 0.08, at=(0,1.8,1.03)) | mat("plank", color=(0.55,0.4,0.24))
+cabin = box(2.5, 7.4, 1.7, at=(0,2.2,1.9)) | bevel(vertical,0.12) | mat("cream", color=(0.94,0.91,0.8), metallic=0.3)
+_wn = box(2.56, 0.8, 0.62) | mat("glow_win", color=(0.12,0.16,0.18))
+wins = inst(_wn, at=[(0,-0.7 + 1.16 * i,2.14) for i in range(6)])
+trim = box(2.55, 7.45, 0.12, at=(0,2.2,1.5)) | mat("blue", color=(0.1,0.35,0.62), metallic=0.3)
+upper = box(3.0, 8.4, 0.1, at=(0,2.0,2.8)) | mat("plank", color=(0.55,0.4,0.24))
+_p = cyl(0.03,0.9,segs=6) | mat("rail", color=(0.92,0.92,0.94), metallic=0.5)
+p1 = inst(_p, at=[(1.42,-2.0 + 1.0 * i,3.3) for i in range(9)])
+p2 = inst(_p, at=[(-1.42,-2.0 + 1.0 * i,3.3) for i in range(9)])
+_r = box(0.05,8.1,0.05) | mat("rail", color=(0.92,0.92,0.94), metallic=0.5)
+rr = inst(_r, at=[(1.42,2.0,3.74),(-1.42,2.0,3.74),(1.42,2.0,3.35),(-1.42,2.0,3.35)])
+wheelh = box(1.9, 1.7, 1.9, at=(0,-1.0,3.8)) | bevel(vertical,0.1) | mat("cream", color=(0.94,0.91,0.8), metallic=0.3)
+wg1 = box(1.6, 1.76, 0.7, at=(0,-1.0,4.15)) | mat("glow_win", color=(0.12,0.16,0.18))
+wg2 = box(1.96, 1.3, 0.7, at=(0,-1.0,4.15)) | mat("glow_win", color=(0.12,0.16,0.18))
+whr = box(2.3, 2.2, 0.1, at=(0,-1.0,4.8)) | mat("blue", color=(0.1,0.35,0.62), metallic=0.3)
+def arch(w, h, z, n=10) = [(w * cos(pi * i / n), z + h * sin(pi * i / n)) for i in range(n + 1)]
+awn = loft([(-6.0, arch(1.5, 0.35, 4.55)), (-0.3, arch(1.5, 0.35, 4.55))]) | rot(90,0,0) | smooth(40) | mat("awning", color=(0.16,0.45,0.3))
+_ap = cyl(0.03,1.75,segs=6) | mat("rail", color=(0.92,0.92,0.94), metallic=0.5)
+aps = inst(_ap, at=[(1.4,0.5,3.7),(-1.4,0.5,3.7),(1.4,3.2,3.7),(-1.4,3.2,3.7),(1.4,5.8,3.7),(-1.4,5.8,3.7)])
+_bn = box(0.5,4.6,0.4) | mat("plank", color=(0.55,0.4,0.24))
+bens = inst(_bn, at=[(0.9,3.2,3.05),(-0.9,3.2,3.05)])
+_ty = torus(0.3,0.11) | rot(0,90,0) | smooth(60) | mat("tyre", color=(0.07,0.07,0.08))
+tyres = inst(_ty, at=[(1.9,-1.5,0.7),(-1.9,-1.5,0.7),(1.98,1.2,0.6),(-1.98,1.2,0.6),(1.8,4.2,0.65),(-1.8,4.2,0.65)])
+funnel = cyl(0.14,1.3,segs=12,at=(0.7,6.2,3.2)) | smooth(40) | mat("dark", color=(0.1,0.1,0.11))
+mast = cyl(0.04,2.2,segs=8,at=(0,-1.0,5.9)) | mat("rail", color=(0.92,0.92,0.94), metallic=0.5)

@@ -1,0 +1,14 @@
+# private or local: player data, assistant settings, local tools
+server/data.json
+server/aws/build/
+.claude/
+.mlai/
+.agents/
+.DS_Store
+node_modules/
+graphify-out/
+# big media and drafts (kept on this computer)
+marketing/
+# separate projects that live in this folder
+pedidos/
+voidstruck/

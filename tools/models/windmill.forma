@@ -1,0 +1,8 @@
+# a wind turbine: a tapering white tower, a nacelle and three long tapering blades facing -y. The tower is 60 m, blades 22 m
+tower = cone(1.7,0.95,60,segs=20,at=(0,0,30)) | smooth(40) | mat("white", color=(0.93,0.93,0.94), metallic=0.3)
+foot = cyl(2.3,0.8,segs=20,at=(0,0,0.2)) | mat("stone", color=(0.6,0.6,0.58))
+door = box(0.9,0.12,2.0,at=(0,-1.68,1.6)) | mat("dark", color=(0.35,0.38,0.42))
+nacelle = box(2.2,6.2,2.4,at=(0,1.2,61)) | bevel(sharp,0.5) | smooth(40) | mat("white", color=(0.93,0.93,0.94), metallic=0.3)
+spin = revolve([(0,-1.5),(0.6,-1.2),(1.0,-0.5),(1.1,0.3),(0,0.3)],segs=16) | rot(-90,0,0) | move(0,-2.5,61) | smooth(50) | mat("grey", color=(0.8,0.8,0.82), metallic=0.3)
+_bl = loft([(0.6,[(0.4,0),(0,0.35),(-0.4,0),(0,-0.35)]),(3.5,[(1.1,0.05),(0,0.28),(-0.6,0),(0,-0.18)]),(12,[(0.75,0.03),(0,0.16),(-0.4,0),(0,-0.1)]),(22,[(0.16,0.01),(0,0.04),(-0.1,0),(0,-0.03)])]) | mat("white", color=(0.93,0.93,0.94), metallic=0.3)
+blades = inst(_bl, at=[(0,-2.7,61),(0,-2.7,61),(0,-2.7,61)], rot=[(0,20,0),(0,140,0),(0,260,0)])

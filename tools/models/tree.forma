@@ -1,0 +1,9 @@
+# a spreading broadleaf (mango, banyan, orchard tree): 1 wide, 1 high
+trunk = cone(0.07,0.045,0.5) | align_z0(0) | mat("bark", color=(0.3,0.22,0.15))
+_b = tube([(0,0,0.32),(0.12,0.03,0.46),(0.2,0.06,0.6)],r=0.025) | mat("bark", color=(0.3,0.22,0.15))
+boughs = inst(_b, at=[(0,0,0),(0,0,0)], rot=[(0,0,20),(0,0,190)])
+_l = revolve([(0.0,-0.8),(0.6,-0.62),(0.97,-0.1),(0.86,0.42),(0.45,0.86),(0.0,1.0)],segs=7) | smooth(80)
+c1 = _l | scale(0.33,0.31,0.26) | move(0.0,0.02,0.73) | mat("tint", color=(1,1,1))
+c2 = _l | rot(0,0,25) | scale(0.25,0.24,0.2) | move(0.24,0.08,0.56) | mat("tint_b", color=(0.82,0.82,0.82))
+c3 = _l | rot(0,0,50) | scale(0.25,0.25,0.19) | move(-0.2,0.16,0.58) | mat("tint_c", color=(0.88,0.88,0.88))
+c4 = _l | rot(0,0,75) | scale(0.24,0.23,0.18) | move(-0.08,-0.24,0.52) | mat("tint_d", color=(0.76,0.76,0.76))

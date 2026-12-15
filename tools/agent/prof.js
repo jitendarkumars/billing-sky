@@ -1,0 +1,15 @@
+const { Bridge } = require('./bridge');
+(async () => { const b = new Bridge(); await b.start(); await b.launchBilling(); await b.pilot('land', {}); await b.wait(3000);
+  const fps = () => b.page.evaluate(() => new Promise(r => { let n = 0; const t0 = performance.now(); (function f() { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(f); else r(n / 3); })(); }));
+  console.log('1280x720 fps', await fps());
+  await b.page.setViewportSize({ width: 480, height: 270 }); await b.wait(1500); console.log('480x270 fps', await fps());
+  const cpu = await b.page.evaluate(() => new Promise(r => { const ts = []; let last = performance.now(); let n=0;
+    (function f(t){ ts.push(t - last); last = t; if (++n < 60) requestAnimationFrame(f); else r(ts.slice(5).reduce((a,b)=>a+b)/55); })(performance.now()); }));
+  console.log('frame ms', cpu);
+  await b.page.evaluate(() => { console.profile && 0; });
+  const client = await b.page.context().newCDPSession(b.page);
+  await client.send('Profiler.enable'); await client.send('Profiler.start'); await b.wait(3000); const { profile } = await client.send('Profiler.stop');
+  const self = {}; const dt = profile.timeDeltas; const byId = {}; profile.nodes.forEach(n => byId[n.id] = n);
+  profile.samples.forEach((id, i) => { const n = byId[id]; const k = n.callFrame.functionName + ' ' + n.callFrame.lineNumber; self[k] = (self[k] || 0) + (dt[i] || 0); });
+  console.log(Object.entries(self).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => (v / 1000).toFixed(0) + 'ms ' + k).join('\n'));
+  await b.stop(); })();

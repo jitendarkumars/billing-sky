@@ -1,0 +1,2 @@
+# a flat piece of tarmac or paint, 1 x 1 with its top at 0: the game stretches it and tilts it with the ground (source/hubs.js)
+plate = box(1,1,0.6,z0=-0.6) | mat("tint", color=(1,1,1))

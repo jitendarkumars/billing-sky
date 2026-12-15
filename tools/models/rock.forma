@@ -1,0 +1,2 @@
+# a weathered granite boulder: 1 wide, 1 high, pulled out of round by a cage so no side looks like another
+a = revolve([(0.0,0.0),(0.34,0.0),(0.47,0.2),(0.5,0.45),(0.42,0.74),(0.23,0.94),(0.0,1.0)],segs=9) | deform("lattice", corners=[(-0.42,-0.5,0),(0.52,-0.4,0),(-0.5,0.42,0),(0.4,0.5,0),(-0.56,-0.36,0.86),(0.36,-0.5,1.04),(-0.34,0.5,1.0),(0.5,0.34,0.8)]) | smooth(32) | mat("tint", color=(1,1,1))

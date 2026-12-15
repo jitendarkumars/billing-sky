@@ -1,0 +1,10 @@
+# the main rotor: three blades with a slight droop, yellow tips, a starflex hub. Spins about its origin; z up
+hub = cyl(0.17,0.12,segs=18) | smooth(40) | mat("steel", color=(0.35,0.36,0.39), metallic=1)
+cap = revolve([(0,-1),(0.38,-0.92),(0.71,-0.71),(0.92,-0.38),(1,0),(0.92,0.38),(0.71,0.71),(0.38,0.92),(0,1)],segs=14) | scale(0.12,0.12,0.12) | scale(1,1,0.6) | move(0,0,0.08) | smooth(60) | mat("steel", color=(0.35,0.36,0.39), metallic=1)
+_grip = box(0.62,0.16,0.07) | bevel(sharp,0.015) | move(0.42,0,0) | mat("dark", color=(0.12,0.12,0.13), metallic=0.4)
+def bl(x, c, t, z) = [(-z, -c*0.3), (-z - t, -c*0.15), (-z - t, c*0.2), (-z, c*0.7), (-z + t*0.6, c*0.2), (-z + t*0.6, -c*0.15)]
+_bld = loft([(0.6, bl(0,0.2,0.02,0.02)), (0.95, bl(0,0.34,0.025,0.02)), (3.2, bl(0,0.34,0.022,-0.01)), (4.75, bl(0,0.34,0.02,-0.07))]) | rot(0,90,0) | smooth(35) | mat("blade", color=(0.1,0.1,0.11), metallic=0.5)
+_tip = loft([(4.75, bl(0,0.342,0.021,-0.07)), (5.2, bl(0,0.3,0.018,-0.095))]) | rot(0,90,0) | smooth(35) | mat("yellow", color=(1,0.8,0.1), metallic=0.5)
+grips = _grip | radial(3, r=0, axis=z)
+blades = _bld | radial(3, r=0, axis=z)
+tips = _tip | radial(3, r=0, axis=z)

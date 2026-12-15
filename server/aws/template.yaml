@@ -1,0 +1,141 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Billing Sky multiplayer - API Gateway WebSocket API, one Lambda function, six DynamoDB tables (on-demand).
+
+Parameters:
+  StageName: { Type: String, Default: prod }
+
+Resources:
+  Players:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: id, AttributeType: S }]
+      KeySchema: [{ AttributeName: id, KeyType: HASH }]
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+      SSESpecification: { SSEEnabled: true }
+  Names:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: lc, AttributeType: S }]
+      KeySchema: [{ AttributeName: lc, KeyType: HASH }]
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+      SSESpecification: { SSEEnabled: true }
+  Live:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: id, AttributeType: S }]
+      KeySchema: [{ AttributeName: id, KeyType: HASH }]
+      TimeToLiveSpecification: { AttributeName: exp, Enabled: true }
+      SSESpecification: { SSEEnabled: true }
+  Weeks:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: wk, AttributeType: N }, { AttributeName: id, AttributeType: S }]
+      KeySchema: [{ AttributeName: wk, KeyType: HASH }, { AttributeName: id, KeyType: RANGE }]
+      TimeToLiveSpecification: { AttributeName: exp, Enabled: true }
+      SSESpecification: { SSEEnabled: true }
+  Posts:   # shared shots: recipes only (numbers and words from fixed lists), never pictures; deleted 90 days after posting
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: id, AttributeType: S }
+        - { AttributeName: g, AttributeType: S }
+        - { AttributeName: t, AttributeType: N }
+        - { AttributeName: by, AttributeType: S }
+      KeySchema: [{ AttributeName: id, KeyType: HASH }]
+      GlobalSecondaryIndexes:
+        - IndexName: byTime
+          KeySchema: [{ AttributeName: g, KeyType: HASH }, { AttributeName: t, KeyType: RANGE }]
+          Projection: { ProjectionType: ALL }
+        - IndexName: byAuthor
+          KeySchema: [{ AttributeName: by, KeyType: HASH }, { AttributeName: t, KeyType: RANGE }]
+          Projection: { ProjectionType: ALL }
+      TimeToLiveSpecification: { AttributeName: exp, Enabled: true }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+      SSESpecification: { SSEEnabled: true }
+  Conns:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: cid, AttributeType: S }]
+      KeySchema: [{ AttributeName: cid, KeyType: HASH }]
+      TimeToLiveSpecification: { AttributeName: exp, Enabled: true }
+      SSESpecification: { SSEEnabled: true }
+
+  GameApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: billing-sky-ws
+      ProtocolType: WEBSOCKET
+      RouteSelectionExpression: '$request.body.t'
+
+  GameFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: build/
+      Handler: handler.handler
+      Runtime: nodejs22.x
+      Architectures: [arm64]
+      MemorySize: 256
+      Timeout: 28   # a first terrain bake for a home can take several seconds
+      # no reserved concurrency: a new account allows 10 copies in all, which is itself the cap; the stage throttle below caps requests
+      Environment:
+        Variables: { PLAYERS: !Ref Players, LIVE: !Ref Live, WEEKS: !Ref Weeks, CONNS: !Ref Conns, NAMES: !Ref Names, POSTS: !Ref Posts }
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Players }
+        - DynamoDBCrudPolicy: { TableName: !Ref Live }
+        - DynamoDBCrudPolicy: { TableName: !Ref Weeks }
+        - DynamoDBCrudPolicy: { TableName: !Ref Conns }
+        - DynamoDBCrudPolicy: { TableName: !Ref Names }
+        - DynamoDBCrudPolicy: { TableName: !Ref Posts }   # covers the table's indexes too
+        - Statement:
+            - Effect: Allow
+              Action: execute-api:ManageConnections
+              Resource: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${GameApi}/${StageName}/POST/@connections/*'
+  GameFnLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: !Sub '/aws/lambda/${GameFn}', RetentionInDays: 14 }
+
+  GameInteg:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref GameApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub 'arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${GameFn.Arn}/invocations'
+  ConnectRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: { ApiId: !Ref GameApi, RouteKey: $connect, Target: !Sub 'integrations/${GameInteg}' }
+  DisconnectRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: { ApiId: !Ref GameApi, RouteKey: $disconnect, Target: !Sub 'integrations/${GameInteg}' }
+  DefaultRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: { ApiId: !Ref GameApi, RouteKey: $default, Target: !Sub 'integrations/${GameInteg}' }
+  Deployment:
+    Type: AWS::ApiGatewayV2::Deployment
+    DependsOn: [ConnectRoute, DisconnectRoute, DefaultRoute]
+    Properties: { ApiId: !Ref GameApi }
+  Stage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref GameApi
+      StageName: !Ref StageName
+      DeploymentId: !Ref Deployment
+      DefaultRouteSettings: { ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 }   # per-API throttle: caps cost if someone floods it
+  InvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref GameFn
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${GameApi}/*'
+
+Outputs:
+  WebSocketUrl:
+    Description: Put this in MP_AWS_URL in source/mp.js
+    Value: !Sub 'wss://${GameApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}'
