@@ -6,6 +6,13 @@
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 
 const NAME = 'Billing Sky', BG = '#10141f';
+// what a shared link shows on X, WhatsApp and the like. Full addresses, as their readers ask for; icons/share.jpg is 1200 x 630
+const SITE = 'https://depycfgeydzm3.cloudfront.net/', SHARE_T = 'Billing Sky: fly a paraglider across India',
+  SHARE_D = 'A free game in your browser, on phone or computer. Launch from Billing, then land for gully cricket, kabaddi, chai and temples. No download.';
+const SHARE_HEAD = [['name', 'description', SHARE_D], ['property', 'og:type', 'website'], ['property', 'og:site_name', NAME], ['property', 'og:url', SITE],
+  ['property', 'og:title', SHARE_T], ['property', 'og:description', SHARE_D], ['property', 'og:image', SITE + 'icons/share.jpg'], ['property', 'og:image:type', 'image/jpeg'],
+  ['property', 'og:image:width', '1200'], ['property', 'og:image:height', '630'], ['property', 'og:image:alt', 'A paraglider over a green Himalayan valley'],
+  ['name', 'twitter:card', 'summary_large_image']].map(([k, n, v]) => '<meta ' + k + '="' + n + '" content="' + v + '">').join('\n');
 // the head tags: the manifest, the theme colour, the icon iOS puts on the home screen
 const PWA_HEAD = '<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="' + BG + '">\n' +
   '<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="' + NAME + '">\n' +
@@ -121,4 +128,4 @@ function pwaWrite(root, html) {
   return ver;
 }
 
-module.exports = { PWA_HEAD, ICONS, pwaWrite, png, paint, swSource, crc32 };
+module.exports = { PWA_HEAD, SHARE_HEAD, ICONS, pwaWrite, png, paint, swSource, crc32 };

@@ -32,7 +32,8 @@ echo '-- game page'
 B=$(out billing-sky-site Bucket); D=$(out billing-sky-site DistributionId); U=$(out billing-sky-site Url)
 NOW='public, max-age=0, s-maxage=31536000, must-revalidate'   # browsers check for a new version each time; the edge keeps it until the next deploy
 Z=$(mktemp); gzip -9 -n -c index.html > "$Z"                    # stored gzipped: CloudFront only compresses files under 10 MB
-aws s3 cp icons "s3://$B/icons" --recursive --region $R --content-type image/png --cache-control 'public, max-age=86400' --only-show-errors
+aws s3 cp icons "s3://$B/icons" --recursive --exclude '*.jpg' --region $R --content-type image/png --cache-control 'public, max-age=86400' --only-show-errors
+aws s3 cp icons/share.jpg "s3://$B/icons/share.jpg" --region $R --content-type image/jpeg --cache-control 'public, max-age=86400' --only-show-errors   # the picture a shared link shows
 aws s3 cp manifest.webmanifest "s3://$B/manifest.webmanifest" --region $R --content-type application/manifest+json --cache-control "$NOW" --only-show-errors
 aws s3 cp "$Z" "s3://$B/index.html" --region $R --content-type 'text/html; charset=utf-8' --content-encoding gzip --cache-control "$NOW" --only-show-errors
 aws s3 cp sw.js "s3://$B/sw.js" --region $R --content-type 'text/javascript; charset=utf-8' --cache-control "$NOW" --only-show-errors   # last: it names the new page's cache

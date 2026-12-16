@@ -3188,6 +3188,12 @@ lrn.mem = null; lrnReset(); L.trailOn = ''; runStart(g, r, 1);
 }
 async function offlineChecks() {
   const fs = require('fs'), path = require('path'), zlib = require('zlib'), vm = require('vm'), crypto = require('crypto'), P = require(path.join(__ROOT, 'tools', 'pwa.js'));
+  {   // what a shared link shows: the tags sit in the first 4 KB (link readers stop early on a page this big) and the picture is a small 1200 x 630 JPEG
+    const top = fs.readFileSync(path.join(__ROOT, 'index.html'), 'utf8').slice(0, 4096), J = fs.readFileSync(path.join(__ROOT, 'icons', 'share.jpg'));
+    check('🔗 a shared link has a title, a line of text and a large picture, at the top of the page', ['og:title', 'og:description', 'og:image', 'og:url', 'twitter:card'].every(t => top.includes('"' + t + '" content="')) && /"og:image" content="https:\/\/[^"]+\/icons\/share\.jpg"/.test(top));
+    let p = 2, w = 0, h = 0; while (p < J.length && !w) { const m = J[p + 1]; if (m >= 0xc0 && m <= 0xc2) { h = J.readUInt16BE(p + 5); w = J.readUInt16BE(p + 7); } p += 2 + J.readUInt16BE(p + 2); }
+    check('...the picture is 1200 x 630 and under 300 KB', w === 1200 && h === 630 && J.length < 300000, w + 'x' + h + ' ' + J.length);
+  }
   const unpng = b => {   // a small PNG reader: chunk CRCs, the header, filter-0 rows back to RGBA
     let ok = b.slice(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), off = 8, hdr = null; const idat = [];
     while (off < b.length) {
