@@ -54,6 +54,6 @@ Your home stays on your device. The server only ever gets it rounded to about 10
 - Some 3D models made with [Sculta](https://github.com/wrong-nebula/sculta)
 
 ## Contribute
-Ideas for new places, bug reports and pull requests are welcome: open an issue. If you enjoyed it, a ⭐ helps others find it.
+New here? Read [CONTRIBUTING.md](CONTRIBUTING.md), then pick a [good first issue](https://github.com/jitendarkumars/billing-sky/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Several need no coding. Questions and ideas are welcome in [Discussions](https://github.com/jitendarkumars/billing-sky/discussions). If you enjoyed the game, a ⭐ helps others find it.
 
 Code: [MIT licence](LICENSE). The data above keeps its own licences.

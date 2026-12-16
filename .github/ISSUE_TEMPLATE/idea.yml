@@ -1,0 +1,15 @@
+name: Idea
+description: A new place, activity or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Anything we should read?
+      description: For a real place, custom or fact, please link a good source.

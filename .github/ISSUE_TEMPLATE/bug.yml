@@ -1,0 +1,25 @@
+name: Bug report
+description: Something in the game is broken or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect? A screenshot helps. Please leave out your home location.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      placeholder: "1. Start at Billing  2. Press Q  3. ..."
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: "Galaxy S24 FE, Chrome 148"
+    validations:
+      required: true
