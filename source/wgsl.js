@@ -265,13 +265,17 @@ fn kashiH(x : f32, z : f32) -> f32 {
   return W + 0.5 + sstep(hw, hw + 900.0, d) * (plain - W - 0.5);
 }
 fn terrainH(x : f32, z : f32) -> f32 {
+  // (each of these big functions is called from one place only, here and below: phone drivers copy a function out in full at
+  // every call, and the ground shader grew so long that they ran out of time building it)
   if (x < -80000.0) { return siteH(x, z); }
+  var kk = 0.0; var kv = 0.0;
   if (x < -20000.0) {
     let k = sstep(-20000.0, -30000.0, x);
-    if (k >= 1.0) { return kashiH(x, z); }
-    return terrainHH(x, z) * (1.0 - k) + kashiH(x, z) * k;
+    let kh = kashiH(x, z); if (k >= 1.0) { return kh; }
+    kk = k; kv = kh;
   }
-  return terrainHH(x, z);
+  let h = terrainHH(x, z);
+  return select(h, h * (1.0 - kk) + kv * kk, kk > 0.0);
 }
 fn launchSpur(x : f32, z : f32, h : f32, detail : f32) -> f32 {   // noise.js launchSpur
   let a = z - 40.0; let b = abs(x);
@@ -286,8 +290,8 @@ fn launchSpur(x : f32, z : f32, h : f32, detail : f32) -> f32 {   // noise.js la
   return max(h, sp) + m * m * k / 4.0;
 }
 fn terrainHH(x : f32, z : f32) -> f32 {
-  if (x > 20000.0) { return corridorH(x, z, 1); }
-  if (z > 13500.0) { return corridorH(x, z, 0); }
+  let east = x > 20000.0; var cor = 0.0;
+  if (east || z > 9500.0) { cor = corridorH(x, z, select(0, 1, east)); if (east || z > 13500.0) { return cor; } }
   let dd = (z - 11500.0) / 2800.0;
   let colX = (x - 300.0) / 2200.0;
   var dhaul = 0.0;   // past 20 the exponentials are under a hundredth of a millimetre, less than f32 can hold at this height
@@ -320,13 +324,15 @@ fn terrainHH(x : f32, z : f32) -> f32 {
   let df = length(vec2f(x - 150.0, z - 4500.0));
   let kf = 1.0 - sstep(120.0, 320.0, df);
   h = h * (1.0 - kf) + 1400.0 * kf;
-  if (z > 9500.0) { let kc = sstep(9500.0, 13500.0, z); h = h * (1.0 - kc) + corridorH(x, z, 0) * kc; }
+  if (z > 9500.0) { let kc = sstep(9500.0, 13500.0, z); h = h * (1.0 - kc) + cor * kc; }
   return h;
 }
 fn terrainN(x : f32, z : f32) -> vec3f {
-  let e = 6.0;
-  let hx = terrainH(x + e, z) - terrainH(x - e, z);
-  let hz = terrainH(x, z + e) - terrainH(x, z - e);
+  let e = 6.0; var hx = 0.0; var hz = 0.0;
+  for (var i = 0; i < 4; i++) {   // east, west, north, south
+    let s = select(-1.0, 1.0, (i & 1) == 0); let ax = select(0.0, s * e, i < 2); let az = select(s * e, 0.0, i < 2);
+    let h = terrainH(x + ax, z + az) * s; if (i < 2) { hx += h; } else { hz += h; }
+  }
   return normalize(vec3f(-hx / (2.0 * e), 1.0, -hz / (2.0 * e)));
 }
 fn applyFog(col : vec3f, dist : f32, h : f32) -> vec3f {
@@ -604,14 +610,17 @@ struct TO { offScale : vec4f, inner : vec4f };  // xz offset, xy scale · finer 
 @vertex fn vs(@location(0) grid : vec2f) -> VSOut {
   let wx = grid.x * to.offScale.z + to.offScale.x;
   let wz = grid.y * to.offScale.w + to.offScale.y;
-  var h = terrainH(wx, wz);
+  let r = 60.0; var h = 0.0; var sum = 0.0;
+  for (var i = 0; i < 5; i++) {   // here, then 60 m east, west, north and south
+    let s = select(-r, r, (i & 1) == 1); let q = terrainH(wx + select(0.0, s, i == 1 || i == 2), wz + select(0.0, s, i > 2));
+    if (i == 0) { h = q; } else { sum += q; }
+  }
   // skirt: drop the outer edge of each clipmap ring so cracks against the coarser ring are hidden
   if (max(abs(grid.x), abs(grid.y)) > 0.999) { h -= to.offScale.z * 0.02; }
   var o : VSOut;
   o.wp = vec3f(wx, h, wz);
   // cavity AO: gullies and valley bottoms darker, spurs lit (compared with the mean of a 60 m ring)
-  let r = 60.0;
-  let avg = (terrainH(wx + r, wz) + terrainH(wx - r, wz) + terrainH(wx, wz + r) + terrainH(wx, wz - r)) * 0.25;
+  let avg = sum * 0.25;
   o.ao = clamp(1.0 + (h - avg) / 45.0, 0.55, 1.15);
   o.pos = clipRel(o.wp - u.camTime.xyz);
   return o;

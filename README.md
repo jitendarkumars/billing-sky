@@ -2,7 +2,7 @@
 
 <h1 align="center">Billing Sky 🪂</h1>
 <p align="center"><b>Fly a paraglider across India, in one HTML file. No download, no game engine.</b></p>
-<p align="center"><a href="https://depycfgeydzm3.cloudfront.net/"><b>▶ Play free in your browser</b></a> · best in Chrome or Edge (WebGPU) · installs to your phone and plays offline</p>
+<p align="center"><a href="https://depycfgeydzm3.cloudfront.net/"><b>▶ Play free in your browser</b></a> · any modern browser, phone or computer · installs to your phone and plays offline</p>
 
 ## What it is
 Launch from Billing at 2,400 m in the Himalaya and glide down to Bir. Find lift the way real pilots do, from circling birds, rising dust and lines of clouds. Then keep flying: 922 places, 89 monuments and all 12 Jyotirlingas.
@@ -17,7 +17,7 @@ Play with friends: pass one phone round for a match, or join a room and challeng
 
 ## How it's made
 - **One page.** Every mountain, cloud and the cloth of the wing are made by code as you play; sound is synthesised.
-- **Raw WebGPU**, no three.js or engine, and no JavaScript allocations per frame.
+- **Raw WebGPU**, no three.js or engine, and no JavaScript allocations per frame. Where a phone or browser has no WebGPU, the same shaders are translated to **WebGL 2** on the spot.
 - **Real ground** from open elevation and land-cover data (credits below).
 - **A small serverless back end** for rooms, leaderboards and shared photos: API Gateway WebSockets, Lambda and DynamoDB ([server/README.md](server/README.md)).
 

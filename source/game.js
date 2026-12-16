@@ -1,4 +1,4 @@
-// ---- WebGPU engine, cameras, input, HUD, test hooks ----
+// ---- WebGPU engine (WebGL 2 where there is none: webgl.js), cameras, input, HUD, test hooks ----
 const GRID_N = 128;                       // verts per clipmap edge
 const RINGS = [20, 80, 320, 1280];        // meters per cell per ring
 const CAM_MODES = 3;
@@ -6,7 +6,7 @@ const SCR_W = () => canvas.width, SCR_H = () => canvas.height;
 
 const g = {};
 const ap = {};
-const input = { w: false, s: false, a: false, d: false, space: false, run: false };
+const input = { w: false, s: false, a: false, d: false, space: false, run: false, stick: null };   // stick: a thumb's steering, -1 right .. 1 left (touch.js), or null
 // mouse / touch steering (endless): point where you want to go. Left-right banks toward it,
 // pointing high climbs (uses lift energy), pointing low dives. T turns it off and on.
 const mouse = { on: true, live: false, x: 0, y: 0, rest: false, rx: 0, ry: 0 };   // rest: the keys are steering and the mouse lies still
@@ -16,6 +16,7 @@ function mergeInput() {
   flyIn.w = input.w; flyIn.a = input.a; flyIn.d = input.d; flyIn.s = input.s; flyIn.space = input.space; flyIn.steer = flyIn.up = flyIn.down = 0;
   flyIn.run = input.run; flyIn.jump = input.space;
   flyIn.strafe = eye.now && eye.lock && g.state === 'walking';
+  if (input.stick !== null) { flyIn.steer = input.stick; return flyIn; }   // a thumb on the stick steers, as far as it is pushed
   if (eye.now && g.state === 'walking') {   // your own eyes: the mouse turns your head (eyeTurn), and only at the edge of the screen does it keep turning you
     if (!eye.lock && !MDL_TOUCH && mouse.on && mouse.live && Math.abs(mouse.x) > 0.45) flyIn.steer = -Math.sign(mouse.x) * 0.6;
     return flyIn;
@@ -37,7 +38,8 @@ function mergeInput() {
   }
   return flyIn;
 }
-addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; mouse.live = true; });
+addEventListener('pointermove', e => { if (e.pointerType === 'touch') return;   // a thumb on the stick or a button is not a mouse pointing the way
+  mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; mouse.live = true; });
 document.addEventListener('pointerleave', () => { mouse.live = false; });
 addEventListener('blur', () => { mouse.live = false; });
 let camMode = 0, camSwing = 0;
@@ -56,17 +58,18 @@ addEventListener('pointermove', e => {
   if (look && eyePt.id === e.pointerId) { const dx = e.clientX - eyePt.x, dy = e.clientY - eyePt.y; if (Math.abs(dx) + Math.abs(dy) < 160) eyeTurn(dx * (drag ? 1.4 : 1), dy); }
   eyePt.id = e.pointerId; eyePt.x = e.clientX; eyePt.y = e.clientY;
 });
-const CAM_NAMES = ['Chase view', 'First person', 'Orbit view · wheel or right-drag or [ ] to circle round · Shift+wheel to zoom'];
+const MDL_TOUCH_UI = typeof document !== 'undefined' && !!document.body && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+const CAM_NAMES = ['Chase view', 'First person', MDL_TOUCH_UI ? 'Orbit view · drag on the screen to circle round' : 'Orbit view · wheel or right-drag or [ ] to circle round · Shift+wheel to zoom'];
 addEventListener('wheel', e => {
   if (camMode !== 2 || flow.mode === 'title') return;
   if (e.shiftKey) camOrbD = Math.max(0.5, Math.min(2.5, camOrbD * (1 + Math.sign(e.deltaY || e.deltaX) * 0.1)));
   else camOrb += (e.deltaY || e.deltaX) * 0.004;
 }, { passive: true });
-let orbDrag = false, orbX = 0, orbY = 0;
-addEventListener('pointerdown', e => { if (camMode === 2 && e.button === 2) { orbDrag = true; orbX = e.clientX; orbY = e.clientY; } });
-addEventListener('pointerup', e => { if (e.button === 2) orbDrag = false; });
+let orbDrag = false, orbX = 0, orbY = 0, orbId = -1;
+addEventListener('pointerdown', e => { if (camMode === 2 && (e.button === 2 || e.pointerType === 'touch' && e.target === canvas)) { orbDrag = true; orbId = e.pointerId; orbX = e.clientX; orbY = e.clientY; } });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.button === 2 || e.pointerId === orbId && e.pointerType === 'touch') orbDrag = false; });
 addEventListener('pointermove', e => {
-  if (!orbDrag) return;
+  if (!orbDrag || e.pointerId !== orbId) return;
   camOrb += (e.clientX - orbX) * 0.008; camOrbH = Math.max(-0.15, Math.min(1.2, camOrbH + (e.clientY - orbY) * 0.005));
   orbX = e.clientX; orbY = e.clientY;
 });
@@ -236,7 +239,7 @@ function worldRun(ms) {   // work for about this long; true when it is all done
   const t0 = performance.now(), job = world.job; siteGate = null; let done = false;
   try { do done = job.next().done; while (!done && performance.now() - t0 < ms); } catch (e) { world.job = null; MDL.busy = false; bootShow(''); throw e; }   // (the error listener puts the reason on the loading screen)
   world.ms += performance.now() - t0;
-  if (done) { world.job = null; game.worldReady = true; } else siteGate = worldFinish;
+  if (done) { world.job = null; game.worldReady = true; setTimeout(gpuFine, 20000); } else siteGate = worldFinish;
   return done;
 }
 function worldFinish() { worldRun(Infinity); }
@@ -256,14 +259,24 @@ function worldStart() {
   addEventListener('keydown', e => { if (!/^(Shift|Control|Alt|Meta|Tab)/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) hold(e, () => { const o = { code: e.code, key: e.key, bubbles: true, cancelable: true }; dispatchEvent(new KeyboardEvent('keydown', o)); dispatchEvent(new KeyboardEvent('keyup', o)); }); }, true);
 }
 
+// the graphics were taken away (a phone does that to a page left in the background) or never worked: start the page again, the
+// second time on WebGL 2 for the rest of this visit
+const gpuLast = () => { try { return sessionStorage.getItem('gpu') || ''; } catch (e) { return ''; } };
+function gpuGone(gl) {
+  let n = 0; try { n = +sessionStorage.getItem('gpuN') || 0; sessionStorage.setItem('gpuN', n + 1); if (!gl) sessionStorage.setItem('gpu', 'gl'); } catch (e) { n = 9; }
+  if (n > 2) return false;
+  const go = () => { if (!document.hidden) location.reload(); }; document.addEventListener('visibilitychange', go); go();
+  return true;
+}
+// twenty seconds of play: the graphics hold, so a later loss gets its full count of tries again
+const gpuFine = () => { try { sessionStorage.removeItem('gpuN'); } catch (e) {} };
+
 async function initGPU() {
-  if (!navigator.gpu) throw new Error('WebGPU unavailable');
-  const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-  if (!adapter) throw new Error('no adapter');
-  device = adapter.limits ? await adapter.requestDevice() : await adapter.requestDevice();
+  const land = Uint8Array.from(atob(WORLD_LAND_B64), c => c.charCodeAt(0)), landAt = Math.ceil((WG_CIRC + circTab().length) / 4) * 4 + LITE_ROADS;   // circTab grows when the roads are built: room is kept for them
   canvas = document.getElementById('cv');
-  ctx = canvas.getContext('webgpu');
-  const fmt = navigator.gpu.getPreferredCanvasFormat();
+  const how = (location.search.match(/[?&]gpu=(\w+)/) || [])[1] || gpuLast(), open = await gpuOpen(canvas, how), fmt = open.fmt;   // ?gpu=gl: WebGL 2 even where WebGPU works
+  device = open.gl ? gpuLite(open.dev, landAt) : open.dev; ctx = open.ctx; game.gl = open.gl;
+  device.lost.then(i => { if (i.reason !== 'destroyed') gpuGone(open.gl); });
   ctx.configure({ device, format: fmt, alphaMode: 'opaque' });
   fitCanvas();
 
@@ -277,9 +290,9 @@ async function initGPU() {
 
   // ---- buffers ----
   const U = device.limits.minUniformBufferOffsetAlignment || 256;
-  uniformBuf = device.createBuffer({ size: 32768, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  uniformBuf = device.createBuffer({ size: LITE.on ? 256 : 32768, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   // the world's land (Natural Earth, 0.5-degree bits) after the per-frame values, written once: the Earth seen from orbit
-  try { const lb = Uint8Array.from(atob(WORLD_LAND_B64), c => c.charCodeAt(0)); device.queue.writeBuffer(uniformBuf, 256, lb.buffer, 0, lb.byteLength); } catch (e) { }
+  if (!LITE.on) device.queue.writeBuffer(uniformBuf, 256, land.buffer, 0, land.byteLength);
   postUniformBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
 
   // terrain clipmap grid (shared)
@@ -450,8 +463,11 @@ async function initGPU() {
       { binding: 1, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } }],
   });
   // the real ground of the site worlds (dem.js), levelled under the hubs first
-  const mkDem = () => { const circT = circTab(), demBuf = device.createBuffer({ size: DEM.byteLength + WG_TAB.byteLength + circT.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-  device.queue.writeBuffer(demBuf, 0, DEM); device.queue.writeBuffer(demBuf, DEM.byteLength, WG_TAB); device.queue.writeBuffer(demBuf, DEM.byteLength + WG_TAB.byteLength, circT); return demBuf; };   // the shaders' lookup tables (wgsl.js)
+  const mkDem = () => {
+    const circT = circTab(), tail = LITE.on ? liteLand(land) : [], all = new Float32Array(LITE.on ? landAt + tail.length : WG_CIRC + circT.length);
+    all.set(DEM); all.set(WG_TAB, WG_SITE); all.set(circT, WG_CIRC); if (LITE.on) all.set(tail, landAt);
+    const b = device.createBuffer({ size: all.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }); device.queue.writeBuffer(b, 0, all); return b;
+  };   // the shaders' lookup tables (wgsl.js)
   const demBuf = mkDem();
   const postLayout = device.createBindGroupLayout({
     entries: [
@@ -1396,7 +1412,7 @@ function msgRender(text, live) {
   const show = tipPick(tips, live || '', now);
   if (document.body.classList.contains('tphone')) {   // a phone: no key chips; one short message at the top (tap it for all), and the big button does the rest (hud-phone.js, touch.js)
     if (typeof touchActSet === 'function') touchActSet(touchAction(tips, ctl.map(x => { const m = x.match(KEY_RE); return m ? [m[1], m[2]] : ['', x]; }), { walking: g.state === 'walking', flying: g.state === 'flying', vehicle: g.state === 'vehicle', inside: typeof MD !== 'undefined' && !!MD.in }),
-      { walking: g.state === 'walking', flying: g.state === 'flying', vehicle: g.state === 'vehicle' });
+      { walking: g.state === 'walking', flying: g.state === 'flying', vehicle: g.state === 'vehicle', veh: g.veh, gear: (g.gear === undefined ? 1 : g.gear) + 1, seated: funSeated(), inside: typeof MD !== 'undefined' && !!MD.in, cool: Math.ceil(g.boostCd || 0) });
     if (hudCtl.innerHTML) hudCtl.innerHTML = '';
     const n = show.length, i = n ? Math.floor(now / 5000) % n : 0, one = n ? phoneTip(show[i]) : '';
     const html = hudTip.classList.contains('open') || show.some(t => t.startsWith('💡')) ? show.map(t => '<div>' + hudEsc(t) + '</div>').join('') : one ? '<div>' + hudEsc(one) + (n > 1 ? ' <i>' + (i + 1) + '/' + n + '</i>' : '') + '</div>' : '';
@@ -1605,7 +1621,7 @@ addEventListener('keydown', e => {
   if (k === 'KeyT') { mouse.on = !mouse.on; hudToast.textContent = mouse.on ? 'Mouse steering on' : 'Mouse steering off (A / D)'; hudToast.className = 'on'; toastT = 1.4; }
   if (k === 'KeyC' && flow.endless && (g.state === 'walking' || funSeated())) {   // on foot: your eyes, from behind, round you
     if (camMode === 2 || camMode === 1 && !eye.foot) { camMode = 0; eye.foot = true; } else if (eye.foot && camMode !== 2) { camMode = 0; eye.foot = false; } else { camMode = 2; camOrb = Math.PI / 2; camOrbH = 0.25; }
-    hudToast.textContent = camMode === 2 ? CAM_NAMES[2] : eye.foot ? 'Your own eyes · move the mouse to look round' : 'From behind'; hudToast.className = 'on'; toastT = 2.2; if (camMode === 0 && !eye.foot) game.snapCamera();
+    hudToast.textContent = camMode === 2 ? CAM_NAMES[2] : eye.foot ? (MDL_TOUCH_UI ? 'Your own eyes · drag on the screen to look round' : 'Your own eyes · move the mouse to look round') : 'From behind'; hudToast.className = 'on'; toastT = 2.2; if (camMode === 0 && !eye.foot) game.snapCamera();
   } else if (k === 'KeyC') { camMode = (camMode + 1) % CAM_MODES; if (camMode === 2) { camOrb = Math.PI / 2; camOrbH = 0.25; } hudToast.textContent = CAM_NAMES[camMode]; hudToast.className = 'on'; toastT = 2.2; }
   if (camMode === 2 && (k === 'BracketLeft' || k === 'BracketRight')) camOrb += k === 'BracketLeft' ? -0.35 : 0.35;
   if (k === 'KeyR') { if (flow.endless) game.ui.flyEndless(); else startMission(flow.mission, missionState.attempt); }
@@ -1620,7 +1636,7 @@ addEventListener('keydown', e => {
   if (k === 'KeyU' && flow.endless) { const S = seasonNext(); hudToast.textContent = S[1] + ' ' + S[0] + ' · ' + S[2]; hudToast.className = 'on'; toastT = 2.5; }
   if (k === 'KeyJ' && flow.endless && !e.repeat) {   // the radio (radio.js): next station
     const S = radioNext(); if (game.ui && game.ui.logbook) { game.ui.logbook().radio = radio.st; if (game.ui.saveLog) game.ui.saveLog(); }
-    hudToast.textContent = S.id === 'off' ? '📻 Radio off · J to turn it on' : S.name + ' · ' + S.tag + ' · J: next station'; hudToast.className = 'on'; toastT = 2.4;
+    hudToast.textContent = (S.id === 'off' ? '📻 Radio off · J to turn it on' : S.name + ' · ' + S.tag + ' · J: next station').replace(MDL_TOUCH_UI ? / · J.*$/ : /^$/, ''); hudToast.className = 'on'; toastT = 2.4;
   }
   if (k === 'KeyO') { hudToast.textContent = musicToggle() ? 'Music on' : 'Music off'; hudToast.className = 'on'; toastT = 1.2; settingsSync(); }
   if (k === 'KeyV') { hudToast.textContent = audioToggle() ? 'Sound on' : 'Sound off'; hudToast.className = 'on'; toastT = 1.2; settingsSync(); }
@@ -1800,7 +1816,7 @@ initGPU().then(() => {
   requestAnimationFrame(frame);
   worldStart();
 }).catch(err => {
-  bootFail(navigator.gpu ? 'WebGPU failed: ' + err.message
-    : 'This game needs WebGPU. Open in Chrome or Edge 113+ (Safari 18+/Firefox 141+ also work). ' + err.message);
+  if (!game.gl && err.message !== 'no graphics' && gpuGone(false)) return;   // WebGPU said yes and then failed: try WebGL 2
+  bootFail(err.message === 'no graphics' ? gpuHelp(navigator.userAgent) : 'The graphics could not start: ' + err.message);
   document.body.classList.add('nogpu');
 });

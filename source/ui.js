@@ -67,7 +67,7 @@ function titleScreen() {
   const eb = logbook.endless || { best: 0, coins: 0, km: 0, combo: 0 };
   const hrs = (logbook.airtime / 3600);
   const nJ = Object.keys(logbook.stamps || {}).length, nM = Object.keys(logbook.monuments || {}).length, nA = Object.keys(logbook.ach || {}).length;
-  show(
+  show(phoneTitle(
     '<div class="panel title">' +
     '<h1>Billing Sky</h1><p class="sub">A paraglider\'s yatra across India</p>' +
     '<button class="card primary hero" data-act="yatra"><small>Enter · Y</small><b>🇮🇳 India map</b>' +
@@ -92,7 +92,7 @@ function titleScreen() {
     '<li><b>3D models</b> made for this game with Sculta, an open-source modeller in Rust · github.com/wrong-nebula/sculta</li>' +
     '<li><b>Everything else</b> modelled and drawn in code for this game</li></ul></details>' +
     '<div class="log"><b>Logbook</b> ' + logbook.flights + ' flights · ' + logbook.landings + ' landings · ' +
-    (hrs >= 1 ? hrs.toFixed(1) + ' h' : Math.round(logbook.airtime / 60) + ' min') + ' airtime</div></div>', keys);
+    (hrs >= 1 ? hrs.toFixed(1) + ' h' : Math.round(logbook.airtime / 60) + ' min') + ' airtime</div></div>', document.body.classList.contains('tphone')), keys);
 }
 
 function briefScreen(i) {

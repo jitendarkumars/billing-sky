@@ -152,7 +152,7 @@ function reserveStep(g, dt, inp) {
   const k = Math.exp(-dt * 1.4 * o);
   R.vx = WIND.x + (R.vx - WIND.x) * k; R.vz = WIND.z + (R.vz - WIND.z) * k;
   if (w.steerRes && o > 0.9) {   // a steerable reserve: A/D turn it, it drifts forward at ~2.5 m/s
-    g.heading -= ((inp.a ? 1 : 0) - (inp.d ? 1 : 0)) * 0.5 * dt;
+    g.heading -= ((inp.a ? 1 : 0) - (inp.d ? 1 : 0) || inp.steer || 0) * 0.5 * dt;
     R.vx = WIND.x + Math.sin(g.heading) * 2.5; R.vz = WIND.z + Math.cos(g.heading) * 2.5;
   } else g.heading += 0.15 * o * dt;
   g.vx = R.vx; g.vz = R.vz;

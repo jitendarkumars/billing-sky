@@ -2842,6 +2842,22 @@ lrn.mem = null; lrnReset(); L.trailOn = ''; runStart(g, r, 1);
   check('phones: the big button does what makes sense now (photo, explore, darshan, get off, fly), and nothing when there is nothing to do',
     a1.key === 'KeyP' && a2.key === 'KeyE' && a2.label === '🧭 Explore' && a3.label === '🛕 Darshan' && a4.label === '🚶 Get off' && a5.key === 'KeyL' && a6 === null, [a1, a2, a3, a4, a5, a6].map(a => a && a.label).join(' · '));
 }
+{ // the thumb stick and the buttons round it (hud-phone.js, touch.js)
+  const up = [-0.3, -0.15, 0, 0.15, 0.3].map(x => stickRead(x, -0.95, null)), half = stickRead(0.5, -0.5, null), hard = stickRead(1, 0, null), left = stickRead(-1, 0, null);
+  check('📱 a thumb pushed up goes straight, though it is never quite straight up', up.every(q => q.steer === 0 && q.w && !q.s));
+  check('📱 ...a little to the side turns a little, all the way turns hard, the right way round', half.steer < -0.05 && half.steer > -0.5 && half.w && hard.steer === -1 && left.steer === 1 && stickRead(0.6, 0, null).steer > stickRead(0.8, 0, null).steer, half.steer.toFixed(2));
+  check('📱 ...the throttle does not flicker at its edge', !stickRead(0, -0.2, null).w && stickRead(0, -0.2, { w: true }).w && !stickRead(0, 0, { w: true, s: true }).w && !stickRead(0, 0, { w: true, s: true }).s);
+  const run1 = inp => { const q = { px: 0, py: 0, pz: 0, heading: 0.4, vspd: 20, vy: 0, air: 0, roll: 0, pitch: 0, state: 'vehicle', veh: VEH.BIKE, walkPhase: 0 }; q.px = 2600; q.pz = 5200; q.py = drawnHeight(q.px, q.pz) + 1.2; for (let i = 0; i < 60; i++) vehicleStep(q, 1 / 60, inp); return q.heading - 0.4; };
+  const st = run1({ w: true, steer: up[4].steer }), hf = run1({ w: true, steer: half.steer }), fu = run1({ w: true, steer: -1 });
+  check('📱 ...and the bike does as it is told: straight on, a gentle bend, a hard turn', st === 0 && hf > 0.05 && hf < fu * 0.5 && fu > 1, [st, hf, fu].map(v => v.toFixed(2)).join(' '));
+  const of = (v, o) => phoneButtons({ vehicle: true, veh: v, ...o }, 'KeyF'), names = { BIKE: 'hop', HELI: 'sink', JET: 'sink', PLANE: 'up', ROCKET: 'launch', TRAIN: 'whistle', SKATE: 'hop' };
+  check('📱 every ride has its own buttons: gears, boost, and down as well as up in the air', Object.keys(names).every(k => of(VEH[k]).includes(names[k])) && ['BIKE', 'SKI', 'HELI', 'RAFT', 'TRAIN', 'SKATE', 'YAK'].every(k => of(VEH[k]).includes('gearUp') && of(VEH[k]).includes('boost')) && phoneButtons({ flying: true }, '').join() === 'dive,climb,boost');
+  check('📱 ...every button has a picture, a word and a key, and none does the same as the big one', Object.values(PHONE_BTN).every(b => b.length >= 3 && b[2]) && !phoneButtons({ walking: true }, 'KeyL').includes('go') && phoneButtons({ walking: true }, 'KeyE').join() === 'jump,ride,go' && phoneButtons({ seated: true }, 'Space').join() === 'leave' && !phoneButtons({ seated: true }, 'KeyQ').length);
+  check('📱 riding, the big button always lets you off, even with an animal to photograph near', touchAction(['📷 Indian elephant nearby · face it and press P'], [], { vehicle: true }).key === 'KeyF');
+  check('📱 pushing all the way up never sends a helicopter down', !phoneSprint({ vehicle: true, veh: VEH.HELI }) && !phoneSprint({ vehicle: true, veh: VEH.JET }) && phoneSprint({ walking: true }) && phoneSprint({ vehicle: true, veh: VEH.BIKE }));
+  const t = phoneTitle('<small>Enter · Y</small><em>922 places · J</em><summary>⌨ Controls</summary><ul class="ctl"><li>W</li></ul>', true);
+  check('📱 the title screen names thumbs, not keys', !/Enter|· J|⌨/.test(t) && /Left thumb/.test(t) && phoneTitle('a', false) === 'a');
+}
 { // Play & learn (play.js): the treasure hunt, Daily 3 and the streak, the Jungle Journal, the India puzzle
   bharatInit();
   const R = () => ({ coins: 0, score: 0, evScore: 0, evText: '', flash: 0 });
@@ -3619,6 +3635,33 @@ async function offlineChecks() {
   const shape = L => new Set(L.map(n => make(n).map(b => b.slice(3, 6).map(v => v.toFixed(1)).join()).sort().join('|'))).size, forts = ['Shivneri Fort', 'Tikona Fort', 'Mehrangarh Fort', 'Amber Fort', 'Daulatabad Fort', 'Nandi Hills', 'Surat Castle'], ch = STOPS.filter(q => q.kind === 'church' && STOP_OWN[q.name]).map(q => q.name);
   check('🏰 the forts and the churches are not one building over and over', shape(forts) === forts.length && shape(ch) === ch.length, ch.length + ' churches');
   mdlReset();
+}
+// older phones (lite.js): the rewritten shaders ask for nothing those phones lack, and the numbers arrive unchanged in textures
+{
+  const L = {}, rd = f => require('fs').readFileSync(require('path').join(__ROOT, 'source', f), 'utf8');
+  new Function('o', rd('lite.js') + rd('webgl.js') + ';Object.assign(o,{liteWGSL,liteLand,liteRects,gpuHelp,gpuOpen,LITE_W,LITE_ROADS,wgslParse,wgslToGlsl});')(L);
+  const src = rd('wgsl.js'), S = eval('(() => {' + src + ';return {' + [...src.matchAll(/^const (\w+_SHADER) =/gm)].map(m => m[1]).join() + ',WG_CIRC};})()'), names = Object.keys(S).filter(k => /_SHADER$/.test(k)), bad = [];
+  for (const k of names) { const c = L.liteWGSL(S[k], 5000000); if (/var<storage|\b(dem|insts|objs)\[|u\.land|land : array|@interpolate\(flat\)|sample_index|sample_mask|Fine\(/.test(c)) bad.push(k); }
+  check('📱 every shader has a form for older phones: no storage buffers, no big uniform, no plain flat interpolation', names.length >= 10 && !bad.length, names.length + ' shaders ' + bad.join());
+  const nest = L.liteWGSL('@group(0) @binding(1) var<storage, read> dem : array<f32>;\nlet a = dem[b + i32(dem[c[1]])];', 0);
+  check('📱 ...a lookup inside a lookup is rewritten too', nest.includes('let a = demAt(i32(b + i32(demAt(i32(c[1])))));'), nest.split('\n').pop());
+  const bytes = Uint8Array.from({ length: 32400 }, (_, i) => (i * 37 + (i >> 8)) & 255), f = L.liteLand(bytes), w = new Uint32Array(bytes.buffer); let same = true;
+  for (let i = 0; i < w.length; i++) if (((f[i * 2] | f[i * 2 + 1] << 16) >>> 0) !== w[i]) same = false;
+  check('📱 ...the map of the world\'s land survives the trip through a float texture', same);
+  let whole = true; for (const [from, n] of [[0, 1], [5, 4096], [4095, 2], [0, 4096 * 3], [100, 20000], [8192, 4097]]) { let at = 0; for (const [x, y, rw, h, i] of L.liteRects(from, n)) { if (i !== at || y * 4096 + x !== from + at || x + rw > 4096 || (h > 1 && (x || rw !== 4096))) whole = false; at += rw * h; } if (at !== n) whole = false; }
+  check('📱 ...any stretch of numbers lands on the right texels, with no gap or overlap', whole);
+  circuitRoads(); const base = CIRC_TINT.length + CIRC_CELL.length + CIRC_COL.flat().length;
+  check('📱 ...there is room for every road in the texture, which itself is a size those phones allow', circTab().length - base < L.LITE_ROADS && (S.WG_CIRC + base + L.LITE_ROADS + 16200) / 4 / 4096 < 4096 && 1200000 * 3 / 4096 < 4096, circTab().length - base + ' of ' + L.LITE_ROADS);
+  check('📱 ...and where nothing works, it says what to do on that device', /restart the phone/.test(L.gpuHelp('Linux; Android 10; K')) && /restart the phone/.test(L.gpuHelp('iPhone')) && /graphics acceleration/.test(L.gpuHelp('X11')));
+  // WebGL 2 (webgl.js): both stages of every shader come out as GLSL ES 3.00, each name written out before it is used
+  const off = []; for (const k of names) for (const st of ['vertex', 'fragment']) {
+    let c; try { c = L.wgslToGlsl(L.wgslParse(L.liteWGSL(S[k], 5000000)), st).code; } catch (e) { off.push(k + ' ' + st + ': ' + e.message); continue; }
+    if (!c.startsWith('#version 300 es\n') || /->|@|\bvec[234][fiu]\b|\bf32\b|\bi32\b|\bu32\b|\blet\b|\bfn \b|undefined|NaN|\[object/.test(c) || (c.match(/[{(]/g) || []).length !== (c.match(/[})]/g) || []).length) off.push(k + ' ' + st);
+    const made = {}; let at = 0; for (const ln of c.split('\n')) { const m = ln.match(/^(?:void|float|int|uint|bool|[iu]?vec[234]|mat4|W\w+) (W\w+)\(/); if (m) { if (made[m[1]]) off.push(k + ' twice ' + m[1]); made[m[1]] = 1; } at++; }
+  }
+  check('📱 both halves of every shader translate to WebGL 2, with nothing of the old language left in', !off.length, names.length * 2 + ' halves ' + off.slice(0, 4).join(' · '));
+  const calls = n => (S.TERRAIN_SHADER.replace(/\/\/.*/g, '').match(new RegExp('\\b' + n + '\\(', 'g')) || []).length - 1;
+  check('📱 ...the ground\'s big functions are each called from one place, so a phone is not handed a shader too long to build', calls('terrainH') === 2 && ['terrainHH', 'siteH', 'corridorH', 'valMix', 'kashiH', 'terrainN'].every(n => calls(n) === 1), ['terrainH', 'terrainHH', 'siteH', 'corridorH', 'valMix', 'kashiH', 'terrainN'].map(calls).join());
 }
 // the menu comes up before the sites are built (worldStart in game.js): what is behind it must not need them, and work done in slices must come out as if done at once
 {

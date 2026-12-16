@@ -378,7 +378,6 @@
     body:has(#touchpad) #radio, body:has(#touchpad) #story { bottom: 290px; }
     body:has(#touchpad) #radio.on:not(.talk), body:has(#touchpad):has(#story.on) #radio { opacity: 0; }
     body:has(#touchpad) #banner small { display: block; font-size: 13px; }
-    #sigbar { left: auto; right: 6px; bottom: auto; top: 26%; transform: none; flex-direction: column; overflow: visible; }   /* clear of the thumb buttons and the minimap */
     #sigbar button { font-size: 18px; padding: 6px 7px; }
   }
   body.photo #run, body.photo #compass, body.photo #ctl, body.photo #tip, body.photo #tags, body.photo #stats, body.photo #help, body.photo #goal,
@@ -423,31 +422,52 @@
   .tbase.on span { display: none; }
   .tknob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: linear-gradient(#ffb347, #e8742a); box-shadow: 0 4px 14px #0008; }
   .tbase:not(.on) .tknob { opacity: .45; }
-  .tact { position: fixed; right: 16px; bottom: 26px; min-width: 112px; height: 78px; padding: 0 18px; border-radius: 40px; border: 2px solid #fff8; background: linear-gradient(#ffb347, #e8742a); box-shadow: 0 6px 18px #0009;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800 !important; font-size: 16px !important; color: #2a1400 !important; }
-  .tact b { font-size: 26px; line-height: 1; } .tact[hidden] { display: none; } .tact.pop { animation: tpop .35s ease-out; } .tact.dn { transform: scale(.94); filter: brightness(1.1); }
+  .tright { position: fixed; right: 10px; bottom: 18px; width: 172px; display: flex; flex-flow: row-reverse wrap-reverse; gap: 8px; align-items: center; pointer-events: none; }
+  .tact { width: 92px; height: 54px; padding: 0 6px; border-radius: 28px; border: 2px solid #fff8; background: linear-gradient(#ffb347, #e8742a); box-shadow: 0 4px 14px #0008; overflow: hidden; white-space: nowrap;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800 !important; font-size: 13px !important; color: #2a1400 !important; }
+  .tact b { font-size: 19px; line-height: 1.1; } .tact[hidden] { display: flex; visibility: hidden; } .tact.pop { animation: tpop .35s ease-out; } .tact.dn { transform: scale(.94); filter: brightness(1.1); }
   @keyframes tpop { 0% { transform: scale(.7); } 70% { transform: scale(1.08); } 100% { transform: scale(1); } }
-  .tbtn { position: fixed; width: 68px; height: 68px; border-radius: 50%; border: 2px solid #ffffff55; background: #0009; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
-  .tbtn b { font-size: 24px; line-height: 1; } .tbtn small { font-size: 11px; opacity: .85; } .tbtn.dn { background: #fff5; } .tbtn[hidden] { display: none; }
-  .tjump { right: 146px; bottom: 30px; } .tboost { right: 38px; bottom: 120px; }
-  .tres { right: 16px; top: calc(22vh + 70px); width: 84px; height: 84px; background: #b3141c; border-color: #ff8a8a; }
-  .ttop { position: fixed; top: 10px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #fff6; background: #0008; font-size: 18px !important; }
-  .tpause { left: 10px; top: 180px; } .tmenub { left: 10px; top: 232px; }
-  .tmenu { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, 92vw); padding: 12px; border-radius: 20px; background: #12162aee; border: 1px solid #ffffff2a; box-shadow: 0 12px 40px #000a; display: none; pointer-events: auto; z-index: 45; }
+  .tbtn { width: 52px; height: 52px; padding: 0; border-radius: 50%; border: 2px solid #ffffff55; background: #0009; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+  .tbtn b { font-size: 19px; line-height: 1; } .tbtn small { font-size: 10px; opacity: .9; white-space: nowrap; } .tbtn.dn { background: #fff5; } .tbtn[hidden] { display: none; } .tbtn:disabled { opacity: .4; } .tbtn.wait { opacity: .6; }
+  .tside { position: fixed; top: 296px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; right: 10px; }
+  .tres { position: fixed; right: 64px; top: calc(22vh + 130px); width: 84px; height: 84px; background: #b3141c; border-color: #ff8a8a; }
+  .ttop { width: 44px; padding: 0; height: 44px; border-radius: 50%; border: 1px solid #fff6; background: #0008; font-size: 18px !important; }
+  .tpause, .tmenub { position: fixed; top: 8px; } .tpause { left: 8px; } .tmenub { left: 58px; }
+  .tmenu { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, 92vw); max-height: calc(100dvh - 16px); overflow-y: auto; box-sizing: border-box; padding: 12px; border-radius: 20px; background: #12162aee; border: 1px solid #ffffff2a; box-shadow: 0 12px 40px #000a; display: none; pointer-events: auto; z-index: 45; }
   .tmenu.on { display: block; } .tmh { display: flex; justify-content: space-between; align-items: center; font: 800 18px system-ui; color: #ffd08a; padding: 2px 4px 10px; }
   .tmx { width: 40px; height: 40px; border-radius: 50%; border: 0; background: #ffffff1a; }
-  .tmg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; } .tmg button { height: 74px; border-radius: 14px; border: 1px solid #ffffff22; background: #ffffff12; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; }
-  .tmg button b { font-size: 26px; line-height: 1; } .tmg button:disabled { opacity: .35; } .tmg button:active { background: #ff9a2e55; }
+  .tmg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; } .tmg button { touch-action: manipulation !important; height: 62px; padding: 0 2px; border-radius: 14px; border: 1px solid #ffffff22; background: #ffffff12; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12.5px !important; }
+  .tmg button b { font-size: 21px; line-height: 1; } .tmg button:disabled { opacity: .35; } .tmg button:active { background: #ff9a2e55; }
   body.tphone #ctl { display: none !important; }
   body.tphone #exp kbd, body.tphone #lq kbd { display: none; }   /* no key badges on a phone */
   body.tphone #tip { top: 116px; bottom: auto; max-width: 88vw; pointer-events: auto; cursor: pointer; z-index: 21; }
   body.tphone #tip { max-width: 92vw; } body.tphone #tip div { padding: 6px 14px; border-radius: 999px; font-size: 15px; line-height: 1.3; text-align: center; margin: 0; }
   body.tphone #tip i { font-style: normal; font-size: 11px; opacity: .6; margin-left: 4px; }
   body.tphone #tip.open div { border-radius: 12px; font-size: 14px; text-align: left; margin-bottom: 4px; }
-  body.tphone #minimap { top: 180px; bottom: auto; right: 10px; width: 104px; height: 104px; }
-  body.tphone #mmdist { top: 286px; bottom: auto; right: 10px; width: 104px; font-size: 11px; }
-  body.tphone #banner.low { top: 24%; bottom: auto; } body.tphone #banner.low.mis { top: 39%; } body.tphone #toast { top: 30%; font-size: 17px; }
-  body.tmenu-on .tzone, body.tmenu-on .tact, body.tmenu-on .tbtn { visibility: hidden; }
+  body.tphone canvas { touch-action: none; }
+  /* held upright, from the top: pause, menu, status and score · compass · speed, arrow and coins · the message · the map, with titles beside it */
+  body.tphone #rregion, body.tphone #goal { left: 108px; right: 92px; top: 11px; transform: none; width: auto; max-width: none; text-align: center; white-space: normal; font-size: 11px; letter-spacing: 0; line-height: 1.4; max-height: 31px; overflow: hidden; }
+  body.tphone #rscore { right: 14px; top: 14px; font-size: 26px; } body.tphone #rcombo { right: 14px; top: 40px; font-size: 14px; } body.tphone #compass { top: 56px; width: 84vw; }
+  body.tphone #stats { top: 93px; left: 12px; font-size: 10px; letter-spacing: -.03em; } body.tphone #rcoins { top: 90px; right: 14px; font-size: 13px; } body.tphone #rpow { top: 300px; right: 62px; } body.tphone #rarrow { top: 90px; }
+  body.tphone #minimap { top: 164px; bottom: auto; right: 10px; width: 100px; height: 100px; }
+  body.tphone #mmdist { top: 264px; bottom: auto; right: 10px; width: 100px; font-size: 11px; line-height: 1.2; max-height: 27px; overflow: hidden; }
+  body.tphone #banner.low, body.tphone #banner.low.mis { top: 164px; bottom: auto; left: 52px; right: 118px; transform: none; width: auto; max-width: none; } body.tphone #banner.low b { font-size: 21px; letter-spacing: .02em; } body.tphone #banner.low small { font-size: 11px; }
+  body.tphone #toast { top: max(43%, 304px); font-size: 17px; width: max-content; max-width: 64vw; text-align: center; }
+  body.tphone #sigbar { left: 50%; right: auto; top: auto; bottom: 214px; transform: translateX(-50%); flex-direction: row; overflow-x: auto; }
+  body.tphone #tip { top: 120px; }
+  /* held sideways: the map and the side buttons go along the top, so both thumbs have the bottom corners to themselves */
+  @media (orientation: landscape) and (max-height: 560px) {
+    body.tphone #rregion, body.tphone #goal { left: 220px; right: 210px; top: 8px; max-height: 17px; } body.tphone #compass { top: 26px; width: 38vw; } body.tphone #rarrow { top: 60px; }
+    body.tphone #stats { top: 58px; left: 14px; } body.tphone #rscore { right: 116px; top: 12px; } body.tphone #rcombo { right: 116px; top: 40px; } body.tphone #rcoins { right: 116px; top: 58px; } body.tphone #rpow { top: 80px; right: 116px; }
+    body.tphone #minimap { top: 8px; width: 92px; height: 92px; } body.tphone #mmdist { top: 100px; width: 92px; }
+    .tside { top: 8px; left: 108px; right: auto; flex-direction: row; gap: 6px; } .tright { width: 232px; bottom: 12px; } .tzone { width: 46vw; height: 62vh; } .tbase { left: 84px; top: calc(100% - 76px); }
+    body.tphone #ralt, body.tphone #ren { top: 78px; height: 74px; transform: none; } body.tphone #rlbl { top: 154px; } body.tphone #rboost { top: auto; bottom: 10px; left: 170px; max-width: calc(100vw - 420px); overflow: hidden; text-overflow: ellipsis; }
+    body.tphone #tip { top: 92px; max-width: 46vw; } body.tphone #banner.low, body.tphone #banner.low.mis { top: 128px; left: 160px; right: 160px; } body.tphone #toast { top: 60%; max-width: 46vw; }
+    body.tphone #sigbar { bottom: 34px; max-width: calc(100vw - 430px); } .tres { right: 250px; top: auto; bottom: 14px; } .tmenu { width: min(660px, 94vw); } .tmg { grid-template-columns: repeat(6, 1fr); } .tmg button { height: 56px; } .tmh { padding-bottom: 4px; }
+  }
+  body.tmenu-on #touchpad { z-index: 60; }   /* over every card and question, which would take the taps */
+  body.tmenu-on .tzone, body.tmenu-on .tright, body.tmenu-on .tside, body.tmenu-on #banner, body.tmenu-on #tip { visibility: hidden; }
+  body.tmenu-on .tright *, body.tmenu-on .tside * { visibility: hidden; }
   @media (prefers-reduced-motion: reduce) { #sos.lvl3 { animation: none; } }
   .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; max-height: 46vh; overflow: auto; }
   .gal .ph { padding: 0 !important; margin: 0 !important; width: auto !important; height: auto !important; min-width: 0 !important; border: 1px solid #ffffff22 !important; border-radius: 8px !important; overflow: hidden; background: #0004 !important; cursor: pointer; text-align: left; text-transform: none !important; letter-spacing: normal !important; box-shadow: none !important; display: block; }
@@ -7621,7 +7641,7 @@ function reserveStep(g, dt, inp) {
   const k = Math.exp(-dt * 1.4 * o);
   R.vx = WIND.x + (R.vx - WIND.x) * k; R.vz = WIND.z + (R.vz - WIND.z) * k;
   if (w.steerRes && o > 0.9) {   // a steerable reserve: A/D turn it, it drifts forward at ~2.5 m/s
-    g.heading -= ((inp.a ? 1 : 0) - (inp.d ? 1 : 0)) * 0.5 * dt;
+    g.heading -= ((inp.a ? 1 : 0) - (inp.d ? 1 : 0) || inp.steer || 0) * 0.5 * dt;
     R.vx = WIND.x + Math.sin(g.heading) * 2.5; R.vz = WIND.z + Math.cos(g.heading) * 2.5;
   } else g.heading += 0.15 * o * dt;
   g.vx = R.vx; g.vz = R.vz;
@@ -23747,13 +23767,17 @@ fn kashiH(x : f32, z : f32) -> f32 {
   return W + 0.5 + sstep(hw, hw + 900.0, d) * (plain - W - 0.5);
 }
 fn terrainH(x : f32, z : f32) -> f32 {
+  // (each of these big functions is called from one place only, here and below: phone drivers copy a function out in full at
+  // every call, and the ground shader grew so long that they ran out of time building it)
   if (x < -80000.0) { return siteH(x, z); }
+  var kk = 0.0; var kv = 0.0;
   if (x < -20000.0) {
     let k = sstep(-20000.0, -30000.0, x);
-    if (k >= 1.0) { return kashiH(x, z); }
-    return terrainHH(x, z) * (1.0 - k) + kashiH(x, z) * k;
+    let kh = kashiH(x, z); if (k >= 1.0) { return kh; }
+    kk = k; kv = kh;
   }
-  return terrainHH(x, z);
+  let h = terrainHH(x, z);
+  return select(h, h * (1.0 - kk) + kv * kk, kk > 0.0);
 }
 fn launchSpur(x : f32, z : f32, h : f32, detail : f32) -> f32 {   // noise.js launchSpur
   let a = z - 40.0; let b = abs(x);
@@ -23768,8 +23792,8 @@ fn launchSpur(x : f32, z : f32, h : f32, detail : f32) -> f32 {   // noise.js la
   return max(h, sp) + m * m * k / 4.0;
 }
 fn terrainHH(x : f32, z : f32) -> f32 {
-  if (x > 20000.0) { return corridorH(x, z, 1); }
-  if (z > 13500.0) { return corridorH(x, z, 0); }
+  let east = x > 20000.0; var cor = 0.0;
+  if (east || z > 9500.0) { cor = corridorH(x, z, select(0, 1, east)); if (east || z > 13500.0) { return cor; } }
   let dd = (z - 11500.0) / 2800.0;
   let colX = (x - 300.0) / 2200.0;
   var dhaul = 0.0;   // past 20 the exponentials are under a hundredth of a millimetre, less than f32 can hold at this height
@@ -23802,13 +23826,15 @@ fn terrainHH(x : f32, z : f32) -> f32 {
   let df = length(vec2f(x - 150.0, z - 4500.0));
   let kf = 1.0 - sstep(120.0, 320.0, df);
   h = h * (1.0 - kf) + 1400.0 * kf;
-  if (z > 9500.0) { let kc = sstep(9500.0, 13500.0, z); h = h * (1.0 - kc) + corridorH(x, z, 0) * kc; }
+  if (z > 9500.0) { let kc = sstep(9500.0, 13500.0, z); h = h * (1.0 - kc) + cor * kc; }
   return h;
 }
 fn terrainN(x : f32, z : f32) -> vec3f {
-  let e = 6.0;
-  let hx = terrainH(x + e, z) - terrainH(x - e, z);
-  let hz = terrainH(x, z + e) - terrainH(x, z - e);
+  let e = 6.0; var hx = 0.0; var hz = 0.0;
+  for (var i = 0; i < 4; i++) {   // east, west, north, south
+    let s = select(-1.0, 1.0, (i & 1) == 0); let ax = select(0.0, s * e, i < 2); let az = select(s * e, 0.0, i < 2);
+    let h = terrainH(x + ax, z + az) * s; if (i < 2) { hx += h; } else { hz += h; }
+  }
   return normalize(vec3f(-hx / (2.0 * e), 1.0, -hz / (2.0 * e)));
 }
 fn applyFog(col : vec3f, dist : f32, h : f32) -> vec3f {
@@ -24086,14 +24112,17 @@ struct TO { offScale : vec4f, inner : vec4f };  // xz offset, xy scale · finer 
 @vertex fn vs(@location(0) grid : vec2f) -> VSOut {
   let wx = grid.x * to.offScale.z + to.offScale.x;
   let wz = grid.y * to.offScale.w + to.offScale.y;
-  var h = terrainH(wx, wz);
+  let r = 60.0; var h = 0.0; var sum = 0.0;
+  for (var i = 0; i < 5; i++) {   // here, then 60 m east, west, north and south
+    let s = select(-r, r, (i & 1) == 1); let q = terrainH(wx + select(0.0, s, i == 1 || i == 2), wz + select(0.0, s, i > 2));
+    if (i == 0) { h = q; } else { sum += q; }
+  }
   // skirt: drop the outer edge of each clipmap ring so cracks against the coarser ring are hidden
   if (max(abs(grid.x), abs(grid.y)) > 0.999) { h -= to.offScale.z * 0.02; }
   var o : VSOut;
   o.wp = vec3f(wx, h, wz);
   // cavity AO: gullies and valley bottoms darker, spurs lit (compared with the mean of a 60 m ring)
-  let r = 60.0;
-  let avg = (terrainH(wx + r, wz) + terrainH(wx - r, wz) + terrainH(wx, wz + r) + terrainH(wx, wz - r)) * 0.25;
+  let avg = sum * 0.25;
   o.ao = clamp(1.0 + (h - avg) / 45.0, 0.55, 1.15);
   o.pos = clipRel(o.wp - u.camTime.xyz);
   return o;
@@ -26293,7 +26322,7 @@ function phoneNoKeys(t) {
   return String(t || '')
     .replace(/drag or ← → to fly round · W\/S closer or farther/, 'drag to fly round')
     .replace(/\bW A S D to /g, 'stick to ').replace(/\bA\/D to choose\b/g, 'stick left or right to choose').replace(/\bA\/D to get\b/g, 'stick left or right to get').replace(/\bW serves from anywhere\b/g, 'stick up to serve').replace(/\bS to run home\b/g, 'stick down to run home')   // the games of khel.js
-    .replace(/\bhold W\b/gi, 'push the stick up').replace(/\bhold S\b/gi, 'pull the stick down')
+    .replace(/\bB ready\b/g, 'Boost ready').replace(/\bhold W\b/gi, 'push the stick up').replace(/\bhold S\b/gi, 'pull the stick down')
     .replace(/\s+and press [A-Z]\b/g, '')
     .replace(/\b(?:then )?press [A-Z]\b/g, 'tap the big button')
     .replace(PHONE_KEYWORDS, '$1')
@@ -26330,7 +26359,7 @@ function touchAction(tips, ctl, st) {
     if (/\bQ to (?:get off|stop)/.test(t)) { const k = t.match(/^(🏏|🤼|🪜|🫖) /); if (k || /\bSpace\b/.test(t)) { const s = t.match(/Space to (\w+)/); return { key: 'Space', label: k ? k[1] + ' ' + { '🏏': 'Swing', '🤼': 'Lunge', '🪜': 'Jump' , '🫖': s ? s[1].charAt(0).toUpperCase() + s[1].slice(1) : 'Pour' }[k[1]] : '✨ Now!' }; } return { key: 'KeyQ', label: '✖ Get off' }; }
     const m = (st.walking || st.flying) && t.match(/^(\S+) .*\bQ to (?:\S+) (?:the |a |across the )?([\w-]+)/); if (m) return { key: 'KeyQ', label: m[1] + (/\bQ to (?:join|light|set out)\b/.test(t) ? ' Join' : ' Play') };
   }
-  if (tips.some(t => /\bpress P\b/.test(t))) return { key: 'KeyP', label: '📷 Photo' };
+  if (!st.vehicle && tips.some(t => /\bpress P\b/.test(t))) return { key: 'KeyP', label: '📷 Photo' };   // (riding, the big button is the way off: the camera has its own button)
   const e = ctl.find(c => c[0] === 'E' && /\w/.test(c[1]));
   if (e && st.walking) { const w = tactWord(e[1]); return { key: 'KeyE', label: tactIcon(e[1]) + ' ' + w }; }
   if (st.walking) for (const t of tips) { const m = t.match(/\bE\s+(?:to|for)\s+([^·,]+)/); if (m) return { key: 'KeyE', label: tactIcon(m[1]) + ' ' + tactWord(m[1]) }; }
@@ -26341,8 +26370,369 @@ function touchAction(tips, ctl, st) {
   return null;
 }
 
+// the thumb stick: x, y in -1..1 (right and down positive), was: the last answer. Steering grows with the push, and a push
+// that is mostly up or down steers nothing: a thumb never goes straight up. w and s hold on a little once on, so they do not flicker
+function stickRead(x, y, was) {
+  const ax = Math.min(1, Math.abs(x)), dz = 0.12 + 0.2 * Math.min(1, Math.abs(y)), v = Math.max(0, (ax - dz) / (1 - dz));
+  return { steer: v ? -Math.sign(x) * Math.pow(v, 1.5) : 0, w: y < (was && was.w ? -0.12 : -0.28), s: y > (was && was.s ? 0.2 : 0.42), full: y < -0.7 && Math.hypot(x, y) > 0.96,
+    a: x < -0.4, d: x > 0.4 };
+}
+// the small buttons, by what you are doing: id → [icon, word, key, held while pressed]
+const PHONE_BTN = {
+  jump: ['⤒', 'Jump', 'Space', 1], hop: ['⤒', 'Hop', 'Space', 1], up: ['▲', 'Up', 'Space', 1], sink: ['▼', 'Down', 'ShiftLeft', 1], dive: ['▼', 'Dive', 'Space', 1], climb: ['▲', 'Climb', 'ArrowDown', 1],
+  whistle: ['📯', 'Whistle', 'Space', 1], launch: ['🚀', 'Launch', 'Space', 1], home: ['🌏', 'Home', 'KeyE'], boost: ['🚀', 'Boost', 'KeyB'], gearUp: ['+', 'Gear', 'KeyE'], gearDn: ['−', 'Gear', 'KeyQ'],
+  ride: ['🚲', 'Ride', 'KeyF'], go: ['🪂', 'Travel', 'KeyL'], leave: ['✖', 'Leave', 'KeyQ'],
+};
+// veh numbers: vehicles.js and modes.js (VEH)
+function phoneButtons(st, actKey) {
+  let L = [];
+  if (st.seated) L = ['leave'];
+  else if (st.inside) L = [];
+  else if (st.walking) L = ['jump', 'ride', 'go'];
+  else if (st.flying) L = ['dive', 'climb', 'boost'];
+  else if (st.vehicle) {
+    const V = VEH, v = st.veh, gears = ['boost', 'gearDn', 'gearUp'];
+    L = v === V.HELI ? ['up', 'sink', ...gears] : v === V.JET || v === V.PLANE ? ['up', 'sink', 'boost'] : v === V.ROCKET ? ['launch', 'home'] : v === V.BOAT ? ['boost'] : v === V.TRAIN ? ['whistle', ...gears] : v === V.YAK || v === V.RAFT ? gears : ['hop', ...gears];
+  }
+  return L.filter(k => PHONE_BTN[k][2] !== actKey);   // never the same thing twice
+}
+// pushed all the way up: run on foot, the faster pace on wheels, skates and hooves. In the air Shift means down, so never there
+const phoneSprint = st => !!(st.walking || st.vehicle && (st.veh === VEH.BIKE || st.veh === VEH.SKATE || st.veh === VEH.YAK));
+// the title screen on a phone: no key names on the cards, and the list of controls is the one for thumbs
+const PHONE_HELP = [['Left thumb', 'put it down anywhere low on the left and drag: a little turns a little, all the way turns hard. Up goes faster, down brakes or backs up; all the way up runs'],
+  ['Orange button', 'does what makes sense where you are: Explore, Talk, Get off, Fly'], ['Round buttons', 'change with what you ride: Jump, Boost, Gear, Up and Down'],
+  ['Flying', 'Climb and Dive on the right, Boost for speed'], ['👁', 'changes the view. In orbit view, or through your own eyes, drag on the screen to look round'], ['📷', 'takes a photo, kept in the Gallery'],
+  ['☰', 'the maps, ways to travel, weather, time, radio, the phone and full screen'], ['Tilt', 'steer by leaning the phone: Settings › Tilt steering']];
+function phoneTitle(html, phone) {
+  if (!phone) return html;
+  return html.replace('<small>Enter · Y</small>', '<small>Start here</small>').replace(/ · [PJG](?=<\/em>)/g, '').replace('Scroll to zoom in', 'Pinch to zoom in')
+    .replace(/<summary>⌨ Controls<\/summary><ul class="ctl">[\s\S]*?<\/ul>/, '<summary>👍 Controls</summary><ul class="ctl">' + PHONE_HELP.map(h => '<li><b>' + h[0] + '</b> ' + h[1] + '</li>').join('') + '</ul>');
+}
+
+// ==== lite.js ====
+// ---- the world's number lists as textures. WebGL 2 (webgl.js) has no storage buffers, so there the same numbers travel in
+// float textures instead: gpuLite() puts that behind the few device calls the game makes, and liteWGSL() rewrites the shaders
+// to match. Everything else in the game is the same, and where WebGPU works none of this runs. ----
+const LITE = { on: false };
+const LITE_ROADS = 1 << 20;   // floats kept free for the roads' table in the dem texture
+const LITE_W = 4096;   // texels to a row: the widest texture every such phone allows
+function liteWGSL(code, landAt) {
+  const index = (s, name, fn) => {   // name[ expression ] -> fn(i32(expression)), brackets inside it too
+    const re = new RegExp('\\b' + name + '\\[', 'g'); let out = '', at = 0, m;
+    while ((m = re.exec(s))) {
+      let d = 1, i = re.lastIndex; while (d) { const c = s[i++]; if (c === '[') d++; else if (c === ']') d--; else if (c === undefined) throw new Error('lite: unclosed ' + name); }
+      out += s.slice(at, m.index) + fn + '(i32(' + index(s.slice(re.lastIndex, i - 1), name, fn) + '))'; at = re.lastIndex = i;
+    }
+    return out + s.slice(at);
+  };
+  const tex = (v, i) => 'textureLoad(' + v + ', vec2i((' + i + ') & ' + (LITE_W - 1) + ', (' + i + ') >> ' + Math.log2(LITE_W) + 'u), 0)', todo = [];
+  code = code.replace(/var<storage, read> (\w+) : array<(\w+)>;/g, (all, name, type) => {
+    todo.push(name);
+    if (type === 'f32') return 'var ' + name + 'T : texture_2d<f32>;\nfn ' + name + 'At(i : i32) -> f32 { let t = i >> 2u; return ' + tex(name + 'T', 't') + '[i & 3]; }';
+    const s = code.match(new RegExp('struct ' + type + ' \\{([^}]*)\\}')), n = s[1].split(',').filter(f => /\S/.test(f)).length;   // all its fields are vec4f
+    if ((s[1].match(/: vec4f/g) || []).length !== n) throw new Error('lite: ' + type + ' is not all vec4f');
+    return 'var ' + name + 'T : texture_2d<f32>;\nfn ' + name + 'At(i : i32) -> ' + type + ' { let t = i * ' + n + '; return ' + type + '(' + Array.from({ length: n }, (_, k) => tex(name + 'T', 't + ' + k)).join(', ') + '); }';
+  });
+  for (const name of todo) code = index(code, name, name + 'At');
+  // the land bitmap is too big for a small uniform: it sits at the end of the dem texture, 16 bits to a float
+  code = code.replace(/\n\s*land : array<vec4u, 2025>,[^\n]*/, '').replace('u.land[i >> 7u][(i >> 5u) & 3u]', '(u32(demAt(' + landAt + ' + i32(i >> 5u) * 2)) | (u32(demAt(' + landAt + ' + i32(i >> 5u) * 2 + 1)) << 16u))');
+  return code.replace(/@interpolate\(flat\)/g, '@interpolate(flat, either)');
+}
+// the land bits as floats a texture carries exactly
+function liteLand(bytes) { const o = new Float32Array(bytes.length / 2); for (let i = 0; i < o.length; i++) o[i] = bytes[i * 2] | bytes[i * 2 + 1] << 8; return o; }
+// the parts of a texture that texels [from, from + n) cover: [x, y, width, rows, texels into the data]
+function liteRects(from, n) {
+  const out = []; let at = 0;
+  while (at < n) { const x = (from + at) % LITE_W, y = Math.floor((from + at) / LITE_W), w = x ? Math.min(LITE_W - x, n - at) : Math.min(LITE_W, n - at), h = w === LITE_W ? Math.floor((n - at) / LITE_W) : 1; out.push([x, y, w, h, at]); at += w * h; }
+  return out;
+}
+function gpuLite(dev, landAt) {
+  LITE.on = true;
+  const q = dev.queue, real = { buffer: dev.createBuffer.bind(dev), layout: dev.createBindGroupLayout.bind(dev), group: dev.createBindGroup.bind(dev), shader: dev.createShaderModule.bind(dev), write: q.writeBuffer.bind(q) };
+  dev.createBuffer = d => {
+    if (!(d.usage & GPUBufferUsage.STORAGE)) return real.buffer(d);
+    const texels = Math.max(1, Math.ceil(d.size / 16)), t = dev.createTexture({ size: [Math.min(LITE_W, texels), Math.ceil(texels / LITE_W)], format: 'rgba32float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+    return { lite: t, view: t.createView(), size: d.size, destroy: () => t.destroy() };
+  };
+  q.writeBuffer = (b, offset, data, from, size) => {
+    if (!b.lite) return size !== undefined ? real.write(b, offset, data, from, size) : from !== undefined ? real.write(b, offset, data, from) : real.write(b, offset, data);
+    const k = data.BYTES_PER_ELEMENT, start = data.byteOffset + (from || 0) * k, bytes = (size === undefined ? data.length - (from || 0) : size) * k;
+    if (offset % 16) throw new Error('lite: a write has to start on a texel');
+    let src = data.buffer, at = start, n = bytes / 16;
+    if (bytes % 16) { n = Math.ceil(n); src = new ArrayBuffer(n * 16); new Uint8Array(src).set(new Uint8Array(data.buffer, start, bytes)); at = 0; }
+    for (const [x, y, w, h, i] of liteRects(offset / 16, n)) q.writeTexture({ texture: b.lite, origin: [x, y] }, src, { offset: at + i * 16, bytesPerRow: w * 16, rowsPerImage: h }, [w, h]);
+  };
+  dev.createBindGroupLayout = d => real.layout({ ...d, entries: d.entries.map(e => e.buffer && e.buffer.type === 'read-only-storage' ? { binding: e.binding, visibility: e.visibility, texture: { sampleType: 'unfilterable-float' } } : e) });
+  dev.createBindGroup = d => real.group({ ...d, entries: d.entries.map(e => e.resource.buffer && e.resource.buffer.lite ? { binding: e.binding, resource: e.resource.buffer.view } : e) });
+  dev.createShaderModule = d => real.shader({ ...d, code: liteWGSL(d.code, landAt) });
+  return dev;
+}
+// the graphics: WebGPU where the browser will give it, else WebGL 2 (webgl.js), which nearly every phone and browser has
+async function gpuOpen(cv, how) {
+  const ask = async o => { try { return await navigator.gpu.requestAdapter(o); } catch (e) { return null; } };
+  if (how !== 'gl' && navigator.gpu) {
+    const a = await ask({ powerPreference: 'high-performance' }) || await ask();
+    try { const dev = a && await a.requestDevice(), ctx = dev && cv.getContext('webgpu'); if (ctx) return { dev, ctx, fmt: navigator.gpu.getPreferredCanvasFormat(), gl: false }; } catch (e) { console.warn('WebGPU refused: ' + e.message); }
+  }
+  const g = glDevice(cv); if (!g) throw new Error('no graphics');
+  return { ...g, fmt: 'rgba8unorm', gl: true };
+}
+// what to say when there is no way in: what to do about it, for the device it is
+function gpuHelp(ua) {
+  return /Android|iPhone|iPad/.test(ua) ? 'This browser would not give the game any graphics. Close other tabs and apps, update the browser, restart the phone and open this page again.'
+    : 'This browser would not give the game any graphics. Update it, and turn on "Use graphics acceleration" in its System settings, then open this page again.';
+}
+
+// ==== webgl.js ====
+// ---- WebGL 2: the game on phones and browsers whose WebGPU is missing or will not accept the graphics chip (Samsung's
+// Xclipse phones, older Android and iPhones, Firefox on Android). Nothing in the game knows about it: glDevice() answers the
+// same calls a WebGPU device does, and wgslToGlsl() turns each shader into GLSL ES 3.00 as it is loaded, so there is one
+// game and one set of shaders. It sits under gpuLite (lite.js), which has already put the big number lists into textures. ----
+
+// ---- the translator: the part of WGSL this game's shaders use. Anything else stops it with an error (tools/test.js runs them all) ----
+const WG_GL = { f32: 'float', i32: 'int', u32: 'uint', bool: 'bool', vec2f: 'vec2', vec3f: 'vec3', vec4f: 'vec4', vec2i: 'ivec2', vec3i: 'ivec3', vec4i: 'ivec4', vec2u: 'uvec2', vec3u: 'uvec3', vec4u: 'uvec4', vec2b: 'bvec2', vec3b: 'bvec3', vec4b: 'bvec4', mat4x4f: 'mat4', mat3x3f: 'mat3', mat2x2f: 'mat2' };
+const WG_SAME = { abs: 'abs', max: 'max', min: 'min', clamp: 'clamp', mix: 'mix', pow: 'pow', sin: 'sin', cos: 'cos', tan: 'tan', exp: 'exp', exp2: 'exp2', log: 'log', floor: 'floor', ceil: 'ceil', round: 'roundEven', fract: 'fract', sqrt: 'sqrt', sign: 'sign', step: 'step', smoothstep: 'w_smooth', normalize: 'normalize', reflect: 'reflect', cross: 'cross', fwidth: 'fwidth', asin: 'asin', acos: 'acos', atan: 'atan', atan2: 'atan' };   // the answer has the type of what goes in
+const WG_ONE = { dot: 1, length: 1, distance: 1 };   // the answer is one number
+function wgslParse(code) {
+  const T = [], re = /\s+|\/\/[^\n]*|(0[xX][0-9a-fA-F]+[ui]?|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?[fhui]?)|([A-Za-z_]\w*)|(<<=|>>=|->|&&|\|\||<<|>>|<=|>=|==|!=|\+\+|--|\+=|-=|\*=|\/=|%=|&=|\|=|\^=|[-+*\/%&|^!~<>=(){}\[\],;:.@])/gy;
+  let m, at = 0; while (at < code.length) { re.lastIndex = at; m = re.exec(code); if (!m) throw new Error('wgsl: what is ' + code.slice(at, at + 20)); at = re.lastIndex; if (m[1] !== undefined) T.push({ n: m[1] }); else if (m[2] !== undefined) T.push({ id: m[2] }); else if (m[3] !== undefined) T.push({ p: m[3] }); }
+  let i = 0;
+  const peek = s => i < T.length && (T[i].p === s || T[i].id === s), eat = s => peek(s) && (i++, true);
+  const need = s => { if (!eat(s)) throw new Error('wgsl: ' + s + ' expected, got ' + JSON.stringify(T[i]) + ' after ' + T.slice(Math.max(0, i - 8), i).map(t => t.n || t.id || t.p).join(' ')); };
+  const name = () => { if (!T[i] || T[i].id === undefined) throw new Error('wgsl: name expected, got ' + JSON.stringify(T[i])); return T[i++].id; };
+  const attrs = () => { const a = {}; while (eat('@')) { const k = name(), v = []; if (eat('(')) while (!eat(')')) { v.push(T[i].id || T[i].n); i++; eat(','); } a[k] = v; } return a; };
+  const type = () => {
+    const t = name(); if (t === 'array') { need('<'); const e = type(); need(','); const n = parseInt(T[i++].n); need('>'); return 'array<' + e + ',' + n + '>'; }
+    if (eat('<')) { const e = type(); need('>'); return t === 'texture_2d' ? t : t + (e === 'bool' ? 'b' : e[0]); }
+    return t;
+  };
+  const OPS = [['||'], ['&&'], ['|'], ['^'], ['&'], ['==', '!='], ['<', '>', '<=', '>='], ['<<', '>>'], ['+', '-'], ['*', '/', '%']];
+  const bin = l => { if (l === OPS.length) return unary(); let a = bin(l + 1); for (;;) { const o = T[i] && T[i].p; if (!OPS[l].includes(o)) return a; i++; a = { k: 'bin', o, a, b: bin(l + 1) }; } };
+  const expr = () => bin(0);
+  const unary = () => { for (const o of ['-', '!', '~']) if (eat(o)) return { k: 'un', o, a: unary() }; return post(prim()); };
+  const args = () => { const a = []; need('('); while (!eat(')')) { a.push(expr()); if (!peek(')')) need(','); } return a; };
+  const prim = () => {
+    if (eat('(')) { const e = expr(); need(')'); return e; }
+    if (T[i].n !== undefined) return { k: 'num', v: T[i++].n };
+    if (peek('array') || (/^(vec[234]|mat\dx\d)$/.test(T[i].id) && T[i + 1].p === '<')) { const t = type(); return { k: 'make', t, args: args() }; }
+    const n = name(); return peek('(') ? { k: 'call', n, args: args() } : { k: 'id', n };
+  };
+  const post = e => { for (;;) { if (eat('.')) e = { k: 'dot', a: e, f: name() }; else if (eat('[')) { const x = expr(); need(']'); e = { k: 'at', a: e, i: x }; } else return e; } };
+  const block = () => { const b = []; need('{'); while (!eat('}')) if (!eat(';')) b.push(stmt()); return b; };
+  const decl = () => { const k = name(), n = name(), t = eat(':') ? type() : null, e = eat('=') ? expr() : null; return { k: 'let', var: k === 'var', cst: k === 'const', n, t, e }; };
+  const simple = () => {
+    if (peek('let') || peek('var') || peek('const')) return decl();
+    const e = unary(); if (eat('++')) return { k: 'set', o: '+=', a: e, e: { k: 'num', v: '1' } }; if (eat('--')) return { k: 'set', o: '-=', a: e, e: { k: 'num', v: '1' } };
+    const o = T[i].p; if (/^([-+*\/%&|^]|<<|>>)?=$/.test(o || '')) { i++; return { k: 'set', o, a: e, e: expr() }; } return { k: 'do', e };
+  };
+  const stmt = () => {
+    if (peek('{')) return { k: 'block', b: block() };
+    if (eat('if')) { const c = expr(), b = block(); return { k: 'if', c, b, e: eat('else') ? peek('if') ? [stmt()] : block() : null }; }
+    if (eat('for')) { need('('); const a = peek(';') ? null : simple(); need(';'); const c = peek(';') ? null : expr(); need(';'); const s = peek(')') ? null : simple(); need(')'); return { k: 'for', a, c, s, b: block() }; }
+    if (eat('while')) { const c = expr(); return { k: 'for', a: null, c, s: null, b: block() }; }
+    if (eat('return')) { const e = peek(';') ? null : expr(); need(';'); return { k: 'return', e }; }
+    for (const w of ['continue', 'break', 'discard']) if (eat(w)) { need(';'); return { k: w }; }
+    const s = simple(); need(';'); return s;
+  };
+  const M = { structs: {}, fns: {}, consts: {}, res: {} };
+  while (i < T.length) {
+    if (eat(';')) continue; const a = attrs();
+    if (eat('struct')) { const n = name(), f = []; need('{'); while (!eat('}')) { const fa = attrs(), fn = name(); need(':'); f.push({ n: fn, t: type(), a: fa }); eat(','); } M.structs[n] = f; }
+    else if (eat('fn')) { const n = name(), ps = []; need('('); while (!eat(')')) { const pa = attrs(), pn = name(); need(':'); ps.push({ n: pn, t: type(), a: pa }); eat(','); } let r = null, ra = {}; if (eat('->')) { ra = attrs(); r = type(); } M.fns[n] = { n, ps, r, ra, a, b: block() }; }
+    else if (peek('const')) { const d = decl(); need(';'); M.consts[d.n] = d; }
+    else if (eat('var')) { let sp = null; if (eat('<')) { sp = name(); need('>'); } const n = name(); need(':'); const t = type(); need(';'); M.res[n] = { n, t, sp, g: +a.group[0], b: +a.binding[0] }; }
+    else throw new Error('wgsl: ' + JSON.stringify(T[i]));
+  }
+  return M;
+}
+// one stage of a shader as GLSL ES 3.00. Every name of the game's own gets a W in front, so none is a word GLSL keeps for itself
+function wgslToGlsl(M, stage) {
+  const el = t => { const m = /^vec\d([fiub])$/.exec(t); return m ? { f: 'f32', i: 'i32', u: 'u32', b: 'bool' }[m[1]] : t; }, size = t => /^vec\d/.test(t) ? +t[3] : 1, vec = (n, t) => n === 1 ? t : 'vec' + n + { f32: 'f', i32: 'i', u32: 'u', bool: 'b' }[t];
+  const gl = t => { if (WG_GL[t]) return WG_GL[t]; const a = /^array<(.*),(\d+)>$/.exec(t); if (a) return gl(a[1]) + '[' + a[2] + ']'; if (M.structs[t]) return 'W' + t; throw new Error('wgsl: type ' + t); };
+  const zero = t => M.structs[t] ? 'W' + t + '(' + M.structs[t].map(f => zero(f.t)).join(', ') + ')' : /^array/.test(t) ? (a => gl(t) + '(' + Array(+a[2]).fill(zero(a[1])).join(', ') + ')')(/^array<(.*),(\d+)>$/.exec(t)) : t === 'bool' ? 'false' : gl(t) + (t === 'f32' ? '(0.0)' : '(0)');
+  const used = new Set(), out = []; let scopes = [{}];   // scopes: name -> type
+  const find = n => { for (let i = scopes.length - 1; i >= 0; i--) if (scopes[i][n]) return scopes[i][n]; if (M.consts[n]) { constant(n); return M.consts[n].t; } if (M.res[n]) { resource(n); return M.res[n].t; } throw new Error('wgsl: unknown ' + n); };
+  const real = t => t === 'ai' ? 'i32' : t;   // a bare whole number takes the type its place asks for, else i32
+  const join = (a, w) => { let t = null; for (const e of a) { const q = ty(e); if (q !== 'ai' && (!t || size(q) > size(t))) t = q; } return t || (w && w !== 'bool' ? w : 'ai'); };
+  const ty = e => e.ty || (e.ty = ty0(e));
+  const ty0 = e => {
+    if (e.k === 'num') return /^0x/i.test(e.v) ? /u$/.test(e.v) ? 'u32' : 'ai' : /u$/.test(e.v) ? 'u32' : /i$/.test(e.v) ? 'i32' : /[.eEfh]/.test(e.v) ? 'f32' : 'ai';
+    if (e.k === 'id') return e.n === 'true' || e.n === 'false' ? 'bool' : find(e.n);
+    if (e.k === 'un') return ty(e.a);
+    if (e.k === 'dot') { const t = ty(e.a); if (M.structs[t]) { const f = M.structs[t].find(q => q.n === e.f); if (!f) throw new Error('wgsl: ' + t + ' has no ' + e.f); return f.t; } if (!/^vec/.test(t)) throw new Error('wgsl: .' + e.f + ' of ' + t); return vec(e.f.length, el(t)); }
+    if (e.k === 'at') { const t = ty(e.a), a = /^array<(.*),\d+>$/.exec(t), m = /^mat\dx(\d)f$/.exec(t); return a ? a[1] : m ? 'vec' + m[1] + 'f' : el(t); }
+    if (e.k === 'bin') {
+      const a = ty(e.a), b = ty(e.b); if (e.o === '&&' || e.o === '||') return 'bool'; if (/^([<>]=?|[!=]=)$/.test(e.o)) return vec(Math.max(size(a), size(b)), 'bool'); if (e.o === '<<' || e.o === '>>') return a;
+      if (/^mat/.test(a) && /^vec/.test(b)) return b; if (/^mat/.test(a)) return a; if (/^mat/.test(b)) return /^vec/.test(a) ? a : b; return a === 'ai' ? b : b === 'ai' ? a : size(b) > size(a) ? b : a;
+    }
+    if (e.k === 'make') return e.t;
+    const n = e.n; if (WG_GL[n] || M.structs[n]) return n; if (M.fns[n]) return M.fns[n].r; if (WG_ONE[n]) return 'f32'; if (n === 'select') return join(e.args.slice(0, 2)); if (WG_SAME[n]) return join(e.args) === 'ai' && !/^(abs|max|min|clamp|sign)$/.test(n) ? 'f32' : join(e.args);
+    if (n === 'textureLoad' || n === 'textureSampleLevel') return 'vec4f'; if (n === 'textureDimensions') return 'vec2u'; if (n === 'any' || n === 'all') return 'bool'; throw new Error('wgsl: unknown call ' + n);
+  };
+  const num = (v, t) => { if (/^0x/i.test(v)) return t === 'u32' && !/u$/.test(v) ? v + 'u' : v; const s = v.replace(/[fhui]$/, ''); if (t === 'f32') return /[.eE]/.test(s) ? s.replace(/\.$/, '.0').replace(/\.e/i, '.0e') : s + '.0'; return t === 'u32' ? s + 'u' : s; };
+  const ex = (e, want) => {   // want: the type a bare whole number should take here
+    const t = ty(e);
+    if (e.k === 'num') return num(e.v, t === 'ai' ? el(want || 'i32') : t);
+    if (e.k === 'id') return e.n === 'true' || e.n === 'false' ? e.n : (find(e.n), 'W' + e.n);   // (find also writes out what it names)
+    if (e.k === 'un') return '(' + e.o + ex(e.a, want) + ')';
+    if (e.k === 'dot') return ex(e.a) + '.' + (M.structs[ty(e.a)] ? 'W' : '') + e.f;
+    if (e.k === 'at') return ex(e.a) + '[' + ex(e.i, 'i32') + ']';
+    if (e.k === 'bin') {
+      const a = ty(e.a), b = ty(e.b), w = el(a !== 'ai' && !/^mat/.test(a) ? a : b !== 'ai' && !/^mat/.test(b) ? b : /^mat/.test(a + b) ? 'f32' : want || 'i32'), sh = e.o === '<<' || e.o === '>>', x = ex(e.a, sh ? want : w), y = ex(e.b, sh ? 'u32' : w);
+      if (e.o === '%' && w === 'f32') return 'w_mod(' + x + ', ' + y + ')';
+      if (/^vec/.test(t) && el(t) === 'bool' && /^([<>]=?|[!=]=)$/.test(e.o)) return { '<': 'lessThan', '>': 'greaterThan', '<=': 'lessThanEqual', '>=': 'greaterThanEqual', '==': 'equal', '!=': 'notEqual' }[e.o] + '(' + x + ', ' + y + ')';
+      return '(' + x + ' ' + (t === 'bool' && a === 'bool' && e.o === '&' ? '&&' : t === 'bool' && a === 'bool' && e.o === '|' ? '||' : e.o) + ' ' + y + ')';
+    }
+    const list = ws => e.args.map((q, i) => ex(q, Array.isArray(ws) ? ws[i] : ws)).join(', ');
+    if (e.k === 'make') { const a = /^array<(.*),\d+>$/.exec(e.t); return e.args.length ? gl(e.t) + '(' + list(a ? a[1] : 'f32') + ')' : zero(e.t); }
+    const n = e.n;
+    if (M.structs[n]) { structure(n); return e.args.length ? 'W' + n + '(' + list(M.structs[n].map(f => f.t)) + ')' : zero(n); }
+    if (WG_GL[n]) return e.args.length ? gl(n) + '(' + e.args.map(q => ex(q, ty(q) === 'ai' ? /^mat/.test(n) ? 'f32' : el(n) : undefined)).join(', ') + ')' : zero(n);
+    if (M.fns[n]) { fn(n); return 'W' + n + '(' + list(M.fns[n].ps.map(p => p.t)) + ')'; }
+    if (n === 'select') { const w = t === 'ai' ? want || 'i32' : t, c = ex(e.args[2]); return /^vec/.test(ty(e.args[2])) ? 'mix(' + ex(e.args[0], w) + ', ' + ex(e.args[1], w) + ', ' + c + ')' : '(' + c + ' ? ' + ex(e.args[1], w) + ' : ' + ex(e.args[0], w) + ')'; }
+    if (WG_ONE[n]) return n + '(' + list('f32') + ')';
+    if (WG_SAME[n]) { const w = t === 'ai' ? want || 'i32' : t; return WG_SAME[n] + '(' + list(w) + ')'; }
+    if (n === 'textureLoad') return 'texelFetch(' + ex(e.args[0]) + ', ' + ex(e.args[1]) + ', ' + ex(e.args[2], 'i32') + ')';
+    if (n === 'textureSampleLevel') return 'textureLod(' + ex(e.args[0]) + ', ' + ex(e.args[2]) + ', ' + ex(e.args[3], 'f32') + ')';
+    if (n === 'textureDimensions') return 'uvec2(textureSize(' + ex(e.args[0]) + ', 0))';
+    return n + '(' + list() + ')';
+  };
+  const structure = n => { if (!M.structs[n] || used.has('s ' + n)) return; used.add('s ' + n); for (const f of M.structs[n]) structure(f.t.replace(/^array<(.*),\d+>$/, '$1')); out.push('struct W' + n + ' { ' + M.structs[n].map(f => gl(f.t) + ' W' + f.n + ';').join(' ') + ' };'); };
+  const arr = t => t.replace(/^array<(.*),\d+>$/, '$1');
+  const constant = n => { const d = M.consts[n]; if (used.has('c ' + n)) return; used.add('c ' + n); if (!d.t) d.t = real(ty(d.e)); structure(arr(d.t)); out.push('const ' + gl(d.t) + ' W' + n + ' = ' + ex(d.e, d.t) + ';'); };
+  const resource = n => {
+    const r = M.res[n]; if (used.has('r ' + n)) return; used.add('r ' + n); if (r.t === 'sampler') return; const id = r.g + '_' + r.b;
+    if (r.t === 'texture_2d') { out.push('uniform highp sampler2D W' + n + ';'); info.tex.push({ name: 'W' + n, g: r.g, b: r.b }); }
+    else { structure(r.t); out.push('layout(std140) uniform B' + id + ' { W' + r.t + ' W' + n + '; };'); info.ubo.push({ name: 'B' + id, g: r.g, b: r.b }); }
+  };
+  const decl = d => { const t = d.t || real(ty(d.e)), e = d.e ? ex(d.e, t) : zero(t); structure(arr(t)); scopes[scopes.length - 1][d.n] = t; return (d.cst ? 'const ' : '') + gl(t) + ' W' + d.n + ' = ' + e; };
+  const set = s => { const t = ty(s.a), l = ex(s.a); return s.o === '%=' && el(t) === 'f32' ? l + ' = w_mod(' + l + ', ' + ex(s.e, t) + ')' : l + ' ' + s.o + ' ' + ex(s.e, /<<|>>/.test(s.o) ? 'u32' : el(t)); };
+  const body = b => { scopes.push({}); const s = b.map(st).join('\n'); scopes.pop(); return '{\n' + s + '\n}'; };
+  let ret = null;
+  const st = s => {
+    if (s.k === 'block') return body(s.b); if (s.k === 'let') return decl(s) + ';'; if (s.k === 'set') return set(s) + ';'; if (s.k === 'do') return ex(s.e) + ';';
+    if (s.k === 'if') return 'if (' + ex(s.c) + ') ' + body(s.b) + (s.e ? ' else ' + body(s.e) : '');
+    if (s.k === 'for') { scopes.push({}); const a = s.a ? s.a.k === 'let' ? decl(s.a) : set(s.a) : '', r = 'for (' + a + '; ' + (s.c ? ex(s.c) : 'true') + '; ' + (s.s ? set(s.s) : '') + ') {' + body(s.b) + '}'; scopes.pop(); return r; }
+    if (s.k === 'return') return s.e ? 'return ' + ex(s.e, ret) + ';' : 'return;';
+    return s.k + ';';
+  };
+  const fn = n => {   // written out whole before the function that calls it
+    if (used.has('f ' + n)) return; used.add('f ' + n); const f = M.fns[n], keep = scopes, was = ret; ret = f.r;
+    for (const p of f.ps) structure(p.t); if (f.r) structure(f.r); scopes = [Object.fromEntries(f.ps.map(p => [p.n, p.t]))];
+    const b = body(f.b); scopes = keep; ret = was;
+    out.push((f.r ? gl(f.r) : 'void') + ' W' + n + '(' + f.ps.map(p => gl(p.t) + ' W' + p.n).join(', ') + ') ' + b);
+  };
+  const info = { ubo: [], tex: [] }, entry = Object.values(M.fns).find(f => f.a[stage]), main = [], io = [];
+  fn(entry.n);
+  const flat = a => a.interpolate && a.interpolate[0] === 'flat' ? 'flat ' : '';
+  if (stage === 'vertex') {
+    const a = entry.ps.map(p => { if (p.a.location) { io.push('layout(location = ' + p.a.location[0] + ') in ' + gl(p.t) + ' A' + p.a.location[0] + ';'); return 'A' + p.a.location[0]; } return p.a.builtin[0] === 'vertex_index' ? 'uint(gl_VertexID)' : 'uint(gl_InstanceID + w_first)'; });
+    main.push('W' + entry.r + ' o = W' + entry.n + '(' + a.join(', ') + ');');
+    for (const f of M.structs[entry.r]) if (f.a.location) { io.push(flat(f.a) + 'out ' + gl(f.t) + ' V' + f.a.location[0] + ';'); main.push('V' + f.a.location[0] + ' = o.W' + f.n + ';'); } else main.push('gl_Position = vec4(o.W' + f.n + '.x, o.W' + f.n + '.y * w_flip.x, 2.0 * o.W' + f.n + '.z - o.W' + f.n + '.w, o.W' + f.n + '.w);');   // y runs down in WebGPU's pictures, and depth from 0
+  } else {
+    const a = entry.ps.map(p => { if (p.a.builtin) return 'gl_FrontFacing'; main.push('W' + p.t + ' i = ' + zero(p.t) + ';'); for (const f of M.structs[p.t]) if (f.a.location) { io.push(flat(f.a) + 'in ' + gl(f.t) + ' V' + f.a.location[0] + ';'); main.push('i.W' + f.n + ' = V' + f.a.location[0] + ';'); } else main.push('i.W' + f.n + ' = vec4(gl_FragCoord.x, w_flip.y > 0.0 ? w_flip.y - gl_FragCoord.y : gl_FragCoord.y, gl_FragCoord.zw);'); return 'i'; });
+    io.push('layout(location = 0) out vec4 w_out;'); main.push('w_out = W' + entry.n + '(' + a.join(', ') + ');');
+  }
+  const F = ['float', 'vec2', 'vec3', 'vec4'];
+  info.code = '#version 300 es\nprecision highp float;\nprecision highp int;\nuniform vec2 w_flip;\nuniform int w_first;\n' + F.map(t => t + ' w_smooth(' + t + ' a, ' + t + ' b, ' + t + ' x) { ' + t + ' t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }').join('\n') + '\n' + F.slice(1).map(t => t + ' w_mod(' + t + ' a, ' + t + ' b) { return a - b * trunc(a / b); }').join('\n') + '\nfloat w_mod(float a, float b) { return a - b * trunc(a / b); }\n'
+    + io.join('\n') + '\n' + out.join('\n') + '\nvoid main() {\n' + main.join('\n') + '\n}\n';
+  return info;
+}
+
+// ---- the device: the WebGPU calls this game makes, carried out at once in WebGL 2 ----
+function glUsage() {   // the numbers WebGPU gives its flags, for browsers that have none
+  const g = globalThis;
+  if (!g.GPUBufferUsage) g.GPUBufferUsage = { MAP_READ: 1, MAP_WRITE: 2, COPY_SRC: 4, COPY_DST: 8, INDEX: 16, VERTEX: 32, UNIFORM: 64, STORAGE: 128, INDIRECT: 256, QUERY_RESOLVE: 512 };
+  if (!g.GPUTextureUsage) g.GPUTextureUsage = { COPY_SRC: 1, COPY_DST: 2, TEXTURE_BINDING: 4, STORAGE_BINDING: 8, RENDER_ATTACHMENT: 16 };
+  if (!g.GPUShaderStage) g.GPUShaderStage = { VERTEX: 1, FRAGMENT: 2, COMPUTE: 4 };
+}
+const GL_UNIT = (g, b) => g * 4 + b;   // where a group's binding sits among the texture units and uniform points
+function glDevice(cv) {
+  const gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); if (!gl) return null;
+  glUsage();
+  const hdr = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('KHR_parallel_shader_compile');
+  gl.disable(gl.DITHER); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  const FMT = { rgba32float: [gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST], rgba16float: hdr ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, gl.LINEAR] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR], rgba8unorm: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR] };
+  const CMP = { always: gl.ALWAYS, less: gl.LESS, 'less-equal': gl.LEQUAL, never: gl.NEVER, equal: gl.EQUAL, greater: gl.GREATER, 'greater-equal': gl.GEQUAL }, FAC = { one: gl.ONE, zero: gl.ZERO, 'src-alpha': gl.SRC_ALPHA, 'one-minus-src-alpha': gl.ONE_MINUS_SRC_ALPHA };
+  const VF = { float32: [1, gl.FLOAT, false], float32x2: [2, gl.FLOAT, false], float32x3: [3, gl.FLOAT, false], float32x4: [4, gl.FLOAT, false], snorm8x4: [4, gl.BYTE, true], unorm8x4: [4, gl.UNSIGNED_BYTE, true] };
+  const CANVAS = { canvas: true }, cut = (data, from, size) => ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset + (from || 0) * data.BYTES_PER_ELEMENT, (size === undefined ? data.length - (from || 0) : size) * data.BYTES_PER_ELEMENT) : new Uint8Array(data, from || 0, size);
+  const shader = (kind, code) => { const s = gl.createShader(kind); gl.shaderSource(s, code); gl.compileShader(s); return s; };
+  let cur = null, on = 0;   // the program in use, and the vertex streams switched on (bits)
+  const ready = p => {   // first use: by now the driver has had time to build it in the background
+    if (p.ok) return p; p.ok = true;
+    if (!gl.getProgramParameter(p.prog, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('WebGL shader: ' + (gl.getShaderInfoLog(p.vs) || gl.getShaderInfoLog(p.fs) || gl.getProgramInfoLog(p.prog) || '').slice(0, 300));
+    gl.useProgram(p.prog); cur = p.prog; p.flip = gl.getUniformLocation(p.prog, 'w_flip'); p.first = gl.getUniformLocation(p.prog, 'w_first');
+    for (const r of p.ubo) { const i = gl.getUniformBlockIndex(p.prog, r.name); if (i !== gl.INVALID_INDEX) gl.uniformBlockBinding(p.prog, i, GL_UNIT(r.g, r.b)); }
+    for (const r of p.tex) { const l = gl.getUniformLocation(p.prog, r.name); if (l) gl.uniform1i(l, GL_UNIT(r.g, r.b)); }
+    return p;
+  };
+  const pass = d => {
+    const view = d.colorAttachments[0].view, c = d.colorAttachments[0].clearValue, ds = d.depthStencilAttachment, screen = view.canvas;
+    if (screen) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); }
+    else {
+      if (!view.fbo || view.fboD !== (ds && ds.view)) { if (view.fbo) gl.deleteFramebuffer(view.fbo); view.fbo = gl.createFramebuffer(); view.fboD = ds && ds.view; gl.bindFramebuffer(gl.FRAMEBUFFER, view.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, view.t, 0); if (ds) gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, ds.view.rb); }
+      else gl.bindFramebuffer(gl.FRAMEBUFFER, view.fbo); gl.viewport(0, 0, view.w, view.h);
+    }
+    gl.clearColor(c.r, c.g, c.b, c.a); gl.depthMask(true); if (ds) gl.clearDepth(ds.depthClearValue); gl.clear(gl.COLOR_BUFFER_BIT | (ds ? gl.DEPTH_BUFFER_BIT : 0));
+    let P = null, V = null, I = null, iType = 0, iSize = 0, base = -1;
+    const streams = b => {   // WebGL has no "base vertex": the streams are pointed further along instead
+      if (b === base) return; base = b; const L = P.d.vertex.buffers && P.d.vertex.buffers[0]; let want = 0;
+      if (L) { gl.bindBuffer(gl.ARRAY_BUFFER, V.b); for (const a of L.attributes) { const f = VF[a.format]; gl.vertexAttribPointer(a.shaderLocation, f[0], f[1], f[2], L.arrayStride, a.offset + b * L.arrayStride); want |= 1 << a.shaderLocation; } }
+      for (let i = 0; i < 8; i++) if ((want ^ on) >> i & 1) { if (want >> i & 1) gl.enableVertexAttribArray(i); else gl.disableVertexAttribArray(i); } on = want;
+    };
+    return {
+      setPipeline(p) {
+        if (P === p) return; P = ready(p); base = -1; if (cur !== p.prog) { gl.useProgram(p.prog); cur = p.prog; }
+        gl.uniform2f(p.flip, screen ? 1 : -1, screen ? cv.height : 0); p.at = 0; gl.uniform1i(p.first, 0);
+        const D = p.d.depthStencil, B = p.d.fragment.targets[0].blend; gl.frontFace(screen ? gl.CCW : gl.CW);   // upside down turns every triangle round
+        if (D && ds) { gl.enable(gl.DEPTH_TEST); gl.depthFunc(CMP[D.depthCompare]); gl.depthMask(D.depthWriteEnabled); } else gl.disable(gl.DEPTH_TEST);
+        if (B) { gl.enable(gl.BLEND); gl.blendFuncSeparate(FAC[B.color.srcFactor], FAC[B.color.dstFactor], FAC[B.alpha.srcFactor], FAC[B.alpha.dstFactor]); } else gl.disable(gl.BLEND);
+      },
+      setBindGroup(g, G, off) {
+        let k = 0; for (const e of G.entries) {
+          const r = e.resource, u = GL_UNIT(g, e.binding);
+          if (r.buffer) { const o = (r.offset || 0) + (e.dyn ? off[k++] : 0); gl.bindBufferRange(gl.UNIFORM_BUFFER, u, r.buffer.b, o, r.size || r.buffer.size - o); } else if (r.t) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, r.t); }
+        }
+      },
+      setVertexBuffer(_, b) { V = b; base = -1; },
+      setIndexBuffer(b, f) { I = b; iType = f === 'uint32' ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT; iSize = f === 'uint32' ? 4 : 2; },
+      draw(n, inst = 1, first = 0, from = 0) { if (!n || !inst) return; streams(0); if (P.at !== from) { P.at = from; gl.uniform1i(P.first, from); } gl.drawArraysInstanced(P.mode, first, n, inst); },
+      drawIndexed(n, inst = 1, first = 0, b = 0, from = 0) { if (!n || !inst) return; streams(b); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, I.b); if (P.at !== from) { P.at = from; gl.uniform1i(P.first, from); } gl.drawElementsInstanced(P.mode, n, iType, first * iSize, inst); },
+      end() { if (ds && !screen) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); },   // the depth is done with: a phone need not write it out
+    };
+  };
+  const free = k => function () { if (this.fbo) gl.deleteFramebuffer(this.fbo); if (this.rb) gl.deleteRenderbuffer(this.rb); else if (k) gl.deleteTexture(this.t); else gl.deleteBuffer(this.b); };
+  const dev = {
+    gl, limits: { minUniformBufferOffsetAlignment: gl.getParameter(gl.UNIFORM_BUFFER_OFFSET_ALIGNMENT) }, features: new Set(), lost: new Promise(r => cv.addEventListener('webglcontextlost', e => { e.preventDefault(); r({ reason: 'unknown', message: 'WebGL context lost' }); })),
+    queue: {
+      writeBuffer(b, o, data, from, size) { gl.bindBuffer(b.target, b.b); gl.bufferSubData(b.target, o, cut(data, from, size)); },
+      writeTexture(d, data, l, s) { const t = d.texture, f = FMT[t.format], o = d.origin || [0, 0]; gl.activeTexture(gl.TEXTURE0 + 15); gl.bindTexture(gl.TEXTURE_2D, t.t); const raw = ArrayBuffer.isView(data) ? data.buffer : data, at = (ArrayBuffer.isView(data) ? data.byteOffset : 0) + (l.offset || 0); gl.texSubImage2D(gl.TEXTURE_2D, 0, o[0], o[1], s[0], s[1], f[1], f[2], new Float32Array(raw, at, s[0] * s[1] * 4)); },
+      submit() { }, onSubmittedWorkDone: () => Promise.resolve(),
+    },
+    createBuffer(d) { const b = { b: gl.createBuffer(), size: d.size, target: d.usage & GPUBufferUsage.INDEX ? gl.ELEMENT_ARRAY_BUFFER : d.usage & GPUBufferUsage.UNIFORM ? gl.UNIFORM_BUFFER : gl.ARRAY_BUFFER, destroy: free(0) }; gl.bindBuffer(b.target, b.b); gl.bufferData(b.target, d.size, d.usage & GPUBufferUsage.INDEX ? gl.STATIC_DRAW : gl.DYNAMIC_DRAW); return b; },
+    createTexture(d) {
+      const [w, h] = d.size, o = { w, h, format: d.format, destroy: free(1), createView() { return this; } };
+      if (/^depth/.test(d.format)) { o.rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, o.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); return o; }
+      const f = FMT[d.format]; o.t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + 15); gl.bindTexture(gl.TEXTURE_2D, o.t); gl.texStorage2D(gl.TEXTURE_2D, 1, f[0], w, h);
+      for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, f[3]); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+      return o;
+    },
+    createSampler: () => ({ sampler: true }), createBindGroupLayout: d => d, createPipelineLayout: d => d,
+    createBindGroup: d => ({ entries: d.entries.map(e => { const l = d.layout.entries.find(q => q.binding === e.binding); return { ...e, dyn: !!(l && l.buffer && l.buffer.hasDynamicOffset) }; }) }),
+    createShaderModule: d => ({ code: d.code, tree: null, parse() { return this.tree || (this.tree = wgslParse(this.code)); } }),
+    createRenderPipeline(d) {
+      const v = wgslToGlsl(d.vertex.module.parse(), 'vertex'), f = wgslToGlsl(d.fragment.module.parse(), 'fragment'), prog = gl.createProgram(), vs = shader(gl.VERTEX_SHADER, v.code), fs = shader(gl.FRAGMENT_SHADER, f.code);
+      gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+      return { d, prog, vs, fs, ubo: [...v.ubo, ...f.ubo], tex: [...v.tex, ...f.tex], mode: d.primitive.topology === 'line-list' ? gl.LINES : gl.TRIANGLES, ok: false, at: 0 };
+    },
+    createQuerySet() { throw new Error('no timers'); },
+    createCommandEncoder: () => ({ beginRenderPass: pass, finish: () => 0 }),
+  };
+  return { dev, ctx: { configure() { }, getCurrentTexture: () => ({ createView: () => CANVAS }) } };
+}
+
 // ==== game.js ====
-// ---- WebGPU engine, cameras, input, HUD, test hooks ----
+// ---- WebGPU engine (WebGL 2 where there is none: webgl.js), cameras, input, HUD, test hooks ----
 const GRID_N = 128;                       // verts per clipmap edge
 const RINGS = [20, 80, 320, 1280];        // meters per cell per ring
 const CAM_MODES = 3;
@@ -26350,7 +26740,7 @@ const SCR_W = () => canvas.width, SCR_H = () => canvas.height;
 
 const g = {};
 const ap = {};
-const input = { w: false, s: false, a: false, d: false, space: false, run: false };
+const input = { w: false, s: false, a: false, d: false, space: false, run: false, stick: null };   // stick: a thumb's steering, -1 right .. 1 left (touch.js), or null
 // mouse / touch steering (endless): point where you want to go. Left-right banks toward it,
 // pointing high climbs (uses lift energy), pointing low dives. T turns it off and on.
 const mouse = { on: true, live: false, x: 0, y: 0, rest: false, rx: 0, ry: 0 };   // rest: the keys are steering and the mouse lies still
@@ -26360,6 +26750,7 @@ function mergeInput() {
   flyIn.w = input.w; flyIn.a = input.a; flyIn.d = input.d; flyIn.s = input.s; flyIn.space = input.space; flyIn.steer = flyIn.up = flyIn.down = 0;
   flyIn.run = input.run; flyIn.jump = input.space;
   flyIn.strafe = eye.now && eye.lock && g.state === 'walking';
+  if (input.stick !== null) { flyIn.steer = input.stick; return flyIn; }   // a thumb on the stick steers, as far as it is pushed
   if (eye.now && g.state === 'walking') {   // your own eyes: the mouse turns your head (eyeTurn), and only at the edge of the screen does it keep turning you
     if (!eye.lock && !MDL_TOUCH && mouse.on && mouse.live && Math.abs(mouse.x) > 0.45) flyIn.steer = -Math.sign(mouse.x) * 0.6;
     return flyIn;
@@ -26381,7 +26772,8 @@ function mergeInput() {
   }
   return flyIn;
 }
-addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; mouse.live = true; });
+addEventListener('pointermove', e => { if (e.pointerType === 'touch') return;   // a thumb on the stick or a button is not a mouse pointing the way
+  mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; mouse.live = true; });
 document.addEventListener('pointerleave', () => { mouse.live = false; });
 addEventListener('blur', () => { mouse.live = false; });
 let camMode = 0, camSwing = 0;
@@ -26400,17 +26792,18 @@ addEventListener('pointermove', e => {
   if (look && eyePt.id === e.pointerId) { const dx = e.clientX - eyePt.x, dy = e.clientY - eyePt.y; if (Math.abs(dx) + Math.abs(dy) < 160) eyeTurn(dx * (drag ? 1.4 : 1), dy); }
   eyePt.id = e.pointerId; eyePt.x = e.clientX; eyePt.y = e.clientY;
 });
-const CAM_NAMES = ['Chase view', 'First person', 'Orbit view · wheel or right-drag or [ ] to circle round · Shift+wheel to zoom'];
+const MDL_TOUCH_UI = typeof document !== 'undefined' && !!document.body && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+const CAM_NAMES = ['Chase view', 'First person', MDL_TOUCH_UI ? 'Orbit view · drag on the screen to circle round' : 'Orbit view · wheel or right-drag or [ ] to circle round · Shift+wheel to zoom'];
 addEventListener('wheel', e => {
   if (camMode !== 2 || flow.mode === 'title') return;
   if (e.shiftKey) camOrbD = Math.max(0.5, Math.min(2.5, camOrbD * (1 + Math.sign(e.deltaY || e.deltaX) * 0.1)));
   else camOrb += (e.deltaY || e.deltaX) * 0.004;
 }, { passive: true });
-let orbDrag = false, orbX = 0, orbY = 0;
-addEventListener('pointerdown', e => { if (camMode === 2 && e.button === 2) { orbDrag = true; orbX = e.clientX; orbY = e.clientY; } });
-addEventListener('pointerup', e => { if (e.button === 2) orbDrag = false; });
+let orbDrag = false, orbX = 0, orbY = 0, orbId = -1;
+addEventListener('pointerdown', e => { if (camMode === 2 && (e.button === 2 || e.pointerType === 'touch' && e.target === canvas)) { orbDrag = true; orbId = e.pointerId; orbX = e.clientX; orbY = e.clientY; } });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.button === 2 || e.pointerId === orbId && e.pointerType === 'touch') orbDrag = false; });
 addEventListener('pointermove', e => {
-  if (!orbDrag) return;
+  if (!orbDrag || e.pointerId !== orbId) return;
   camOrb += (e.clientX - orbX) * 0.008; camOrbH = Math.max(-0.15, Math.min(1.2, camOrbH + (e.clientY - orbY) * 0.005));
   orbX = e.clientX; orbY = e.clientY;
 });
@@ -26580,7 +26973,7 @@ function worldRun(ms) {   // work for about this long; true when it is all done
   const t0 = performance.now(), job = world.job; siteGate = null; let done = false;
   try { do done = job.next().done; while (!done && performance.now() - t0 < ms); } catch (e) { world.job = null; MDL.busy = false; bootShow(''); throw e; }   // (the error listener puts the reason on the loading screen)
   world.ms += performance.now() - t0;
-  if (done) { world.job = null; game.worldReady = true; } else siteGate = worldFinish;
+  if (done) { world.job = null; game.worldReady = true; setTimeout(gpuFine, 20000); } else siteGate = worldFinish;
   return done;
 }
 function worldFinish() { worldRun(Infinity); }
@@ -26600,14 +26993,24 @@ function worldStart() {
   addEventListener('keydown', e => { if (!/^(Shift|Control|Alt|Meta|Tab)/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) hold(e, () => { const o = { code: e.code, key: e.key, bubbles: true, cancelable: true }; dispatchEvent(new KeyboardEvent('keydown', o)); dispatchEvent(new KeyboardEvent('keyup', o)); }); }, true);
 }
 
+// the graphics were taken away (a phone does that to a page left in the background) or never worked: start the page again, the
+// second time on WebGL 2 for the rest of this visit
+const gpuLast = () => { try { return sessionStorage.getItem('gpu') || ''; } catch (e) { return ''; } };
+function gpuGone(gl) {
+  let n = 0; try { n = +sessionStorage.getItem('gpuN') || 0; sessionStorage.setItem('gpuN', n + 1); if (!gl) sessionStorage.setItem('gpu', 'gl'); } catch (e) { n = 9; }
+  if (n > 2) return false;
+  const go = () => { if (!document.hidden) location.reload(); }; document.addEventListener('visibilitychange', go); go();
+  return true;
+}
+// twenty seconds of play: the graphics hold, so a later loss gets its full count of tries again
+const gpuFine = () => { try { sessionStorage.removeItem('gpuN'); } catch (e) {} };
+
 async function initGPU() {
-  if (!navigator.gpu) throw new Error('WebGPU unavailable');
-  const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-  if (!adapter) throw new Error('no adapter');
-  device = adapter.limits ? await adapter.requestDevice() : await adapter.requestDevice();
+  const land = Uint8Array.from(atob(WORLD_LAND_B64), c => c.charCodeAt(0)), landAt = Math.ceil((WG_CIRC + circTab().length) / 4) * 4 + LITE_ROADS;   // circTab grows when the roads are built: room is kept for them
   canvas = document.getElementById('cv');
-  ctx = canvas.getContext('webgpu');
-  const fmt = navigator.gpu.getPreferredCanvasFormat();
+  const how = (location.search.match(/[?&]gpu=(\w+)/) || [])[1] || gpuLast(), open = await gpuOpen(canvas, how), fmt = open.fmt;   // ?gpu=gl: WebGL 2 even where WebGPU works
+  device = open.gl ? gpuLite(open.dev, landAt) : open.dev; ctx = open.ctx; game.gl = open.gl;
+  device.lost.then(i => { if (i.reason !== 'destroyed') gpuGone(open.gl); });
   ctx.configure({ device, format: fmt, alphaMode: 'opaque' });
   fitCanvas();
 
@@ -26621,9 +27024,9 @@ async function initGPU() {
 
   // ---- buffers ----
   const U = device.limits.minUniformBufferOffsetAlignment || 256;
-  uniformBuf = device.createBuffer({ size: 32768, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  uniformBuf = device.createBuffer({ size: LITE.on ? 256 : 32768, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   // the world's land (Natural Earth, 0.5-degree bits) after the per-frame values, written once: the Earth seen from orbit
-  try { const lb = Uint8Array.from(atob(WORLD_LAND_B64), c => c.charCodeAt(0)); device.queue.writeBuffer(uniformBuf, 256, lb.buffer, 0, lb.byteLength); } catch (e) { }
+  if (!LITE.on) device.queue.writeBuffer(uniformBuf, 256, land.buffer, 0, land.byteLength);
   postUniformBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
 
   // terrain clipmap grid (shared)
@@ -26794,8 +27197,11 @@ async function initGPU() {
       { binding: 1, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } }],
   });
   // the real ground of the site worlds (dem.js), levelled under the hubs first
-  const mkDem = () => { const circT = circTab(), demBuf = device.createBuffer({ size: DEM.byteLength + WG_TAB.byteLength + circT.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-  device.queue.writeBuffer(demBuf, 0, DEM); device.queue.writeBuffer(demBuf, DEM.byteLength, WG_TAB); device.queue.writeBuffer(demBuf, DEM.byteLength + WG_TAB.byteLength, circT); return demBuf; };   // the shaders' lookup tables (wgsl.js)
+  const mkDem = () => {
+    const circT = circTab(), tail = LITE.on ? liteLand(land) : [], all = new Float32Array(LITE.on ? landAt + tail.length : WG_CIRC + circT.length);
+    all.set(DEM); all.set(WG_TAB, WG_SITE); all.set(circT, WG_CIRC); if (LITE.on) all.set(tail, landAt);
+    const b = device.createBuffer({ size: all.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }); device.queue.writeBuffer(b, 0, all); return b;
+  };   // the shaders' lookup tables (wgsl.js)
   const demBuf = mkDem();
   const postLayout = device.createBindGroupLayout({
     entries: [
@@ -27740,7 +28146,7 @@ function msgRender(text, live) {
   const show = tipPick(tips, live || '', now);
   if (document.body.classList.contains('tphone')) {   // a phone: no key chips; one short message at the top (tap it for all), and the big button does the rest (hud-phone.js, touch.js)
     if (typeof touchActSet === 'function') touchActSet(touchAction(tips, ctl.map(x => { const m = x.match(KEY_RE); return m ? [m[1], m[2]] : ['', x]; }), { walking: g.state === 'walking', flying: g.state === 'flying', vehicle: g.state === 'vehicle', inside: typeof MD !== 'undefined' && !!MD.in }),
-      { walking: g.state === 'walking', flying: g.state === 'flying', vehicle: g.state === 'vehicle' });
+      { walking: g.state === 'walking', flying: g.state === 'flying', vehicle: g.state === 'vehicle', veh: g.veh, gear: (g.gear === undefined ? 1 : g.gear) + 1, seated: funSeated(), inside: typeof MD !== 'undefined' && !!MD.in, cool: Math.ceil(g.boostCd || 0) });
     if (hudCtl.innerHTML) hudCtl.innerHTML = '';
     const n = show.length, i = n ? Math.floor(now / 5000) % n : 0, one = n ? phoneTip(show[i]) : '';
     const html = hudTip.classList.contains('open') || show.some(t => t.startsWith('💡')) ? show.map(t => '<div>' + hudEsc(t) + '</div>').join('') : one ? '<div>' + hudEsc(one) + (n > 1 ? ' <i>' + (i + 1) + '/' + n + '</i>' : '') + '</div>' : '';
@@ -27949,7 +28355,7 @@ addEventListener('keydown', e => {
   if (k === 'KeyT') { mouse.on = !mouse.on; hudToast.textContent = mouse.on ? 'Mouse steering on' : 'Mouse steering off (A / D)'; hudToast.className = 'on'; toastT = 1.4; }
   if (k === 'KeyC' && flow.endless && (g.state === 'walking' || funSeated())) {   // on foot: your eyes, from behind, round you
     if (camMode === 2 || camMode === 1 && !eye.foot) { camMode = 0; eye.foot = true; } else if (eye.foot && camMode !== 2) { camMode = 0; eye.foot = false; } else { camMode = 2; camOrb = Math.PI / 2; camOrbH = 0.25; }
-    hudToast.textContent = camMode === 2 ? CAM_NAMES[2] : eye.foot ? 'Your own eyes · move the mouse to look round' : 'From behind'; hudToast.className = 'on'; toastT = 2.2; if (camMode === 0 && !eye.foot) game.snapCamera();
+    hudToast.textContent = camMode === 2 ? CAM_NAMES[2] : eye.foot ? (MDL_TOUCH_UI ? 'Your own eyes · drag on the screen to look round' : 'Your own eyes · move the mouse to look round') : 'From behind'; hudToast.className = 'on'; toastT = 2.2; if (camMode === 0 && !eye.foot) game.snapCamera();
   } else if (k === 'KeyC') { camMode = (camMode + 1) % CAM_MODES; if (camMode === 2) { camOrb = Math.PI / 2; camOrbH = 0.25; } hudToast.textContent = CAM_NAMES[camMode]; hudToast.className = 'on'; toastT = 2.2; }
   if (camMode === 2 && (k === 'BracketLeft' || k === 'BracketRight')) camOrb += k === 'BracketLeft' ? -0.35 : 0.35;
   if (k === 'KeyR') { if (flow.endless) game.ui.flyEndless(); else startMission(flow.mission, missionState.attempt); }
@@ -27964,7 +28370,7 @@ addEventListener('keydown', e => {
   if (k === 'KeyU' && flow.endless) { const S = seasonNext(); hudToast.textContent = S[1] + ' ' + S[0] + ' · ' + S[2]; hudToast.className = 'on'; toastT = 2.5; }
   if (k === 'KeyJ' && flow.endless && !e.repeat) {   // the radio (radio.js): next station
     const S = radioNext(); if (game.ui && game.ui.logbook) { game.ui.logbook().radio = radio.st; if (game.ui.saveLog) game.ui.saveLog(); }
-    hudToast.textContent = S.id === 'off' ? '📻 Radio off · J to turn it on' : S.name + ' · ' + S.tag + ' · J: next station'; hudToast.className = 'on'; toastT = 2.4;
+    hudToast.textContent = (S.id === 'off' ? '📻 Radio off · J to turn it on' : S.name + ' · ' + S.tag + ' · J: next station').replace(MDL_TOUCH_UI ? / · J.*$/ : /^$/, ''); hudToast.className = 'on'; toastT = 2.4;
   }
   if (k === 'KeyO') { hudToast.textContent = musicToggle() ? 'Music on' : 'Music off'; hudToast.className = 'on'; toastT = 1.2; settingsSync(); }
   if (k === 'KeyV') { hudToast.textContent = audioToggle() ? 'Sound on' : 'Sound off'; hudToast.className = 'on'; toastT = 1.2; settingsSync(); }
@@ -28144,8 +28550,8 @@ initGPU().then(() => {
   requestAnimationFrame(frame);
   worldStart();
 }).catch(err => {
-  bootFail(navigator.gpu ? 'WebGPU failed: ' + err.message
-    : 'This game needs WebGPU. Open in Chrome or Edge 113+ (Safari 18+/Firefox 141+ also work). ' + err.message);
+  if (!game.gl && err.message !== 'no graphics' && gpuGone(false)) return;   // WebGPU said yes and then failed: try WebGL 2
+  bootFail(err.message === 'no graphics' ? gpuHelp(navigator.userAgent) : 'The graphics could not start: ' + err.message);
   document.body.classList.add('nogpu');
 });
 
@@ -28233,7 +28639,7 @@ function titleScreen() {
   const eb = logbook.endless || { best: 0, coins: 0, km: 0, combo: 0 };
   const hrs = (logbook.airtime / 3600);
   const nJ = Object.keys(logbook.stamps || {}).length, nM = Object.keys(logbook.monuments || {}).length, nA = Object.keys(logbook.ach || {}).length;
-  show(
+  show(phoneTitle(
     '<div class="panel title">' +
     '<h1>Billing Sky</h1><p class="sub">A paraglider\'s yatra across India</p>' +
     '<button class="card primary hero" data-act="yatra"><small>Enter · Y</small><b>🇮🇳 India map</b>' +
@@ -28258,7 +28664,7 @@ function titleScreen() {
     '<li><b>3D models</b> made for this game with Sculta, an open-source modeller in Rust · github.com/wrong-nebula/sculta</li>' +
     '<li><b>Everything else</b> modelled and drawn in code for this game</li></ul></details>' +
     '<div class="log"><b>Logbook</b> ' + logbook.flights + ' flights · ' + logbook.landings + ' landings · ' +
-    (hrs >= 1 ? hrs.toFixed(1) + ' h' : Math.round(logbook.airtime / 60) + ' min') + ' airtime</div></div>', keys);
+    (hrs >= 1 ? hrs.toFixed(1) + ' h' : Math.round(logbook.airtime / 60) + ' min') + ' airtime</div></div>', document.body.classList.contains('tphone')), keys);
 }
 
 function briefScreen(i) {
@@ -31395,7 +31801,7 @@ function goHome(first) {
 }
 
 // ==== touch.js ====
-// ---- phone and tablet: a drag stick for the left thumb, one big smart button for the right, the rest in a ☰ menu ----
+// ---- phone and tablet: a drag stick for the left thumb, one smart button and the ride's own for the right, the rest in a ☰ menu ----
 // (shown only on touch screens; every control presses the same keys as the keyboard. What the smart button does: hud-phone.js)
 (function () {
   if (typeof window === 'undefined' || (!('ontouchstart' in window) && !(navigator.maxTouchPoints > 0))) return;
@@ -31415,14 +31821,15 @@ function goHome(first) {
   // left thumb: put it down anywhere low on the left and drag. Sideways steers, up speeds up, down slows down
   const zone = el('div', 'tzone'), base = el('div', 'tbase', '<i class="tknob"></i><span>◀ ▶<br>drag</span>', zone), knob = base.firstChild;
   const held = {}, hold = (code, on) => { if (!!held[code] === on) return; held[code] = on; send(code, on ? 'keydown' : 'keyup'); };
-  let sid = null, ox = 0, oy = 0;
-  const R = 58, home = () => { base.style.left = ''; base.style.top = ''; base.classList.remove('on'); knob.style.transform = ''; };
+  let sid = null, ox = 0, oy = 0, was = null, now = {};
+  const R = 56, home = () => { base.style.left = ''; base.style.top = ''; base.classList.remove('on'); knob.style.transform = ''; };
   const stick = e => {
     let dx = e.clientX - ox, dy = e.clientY - oy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
     knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-    const nx = dx / R, ny = dy / R;
-    hold('KeyA', nx < -0.35); hold('KeyD', nx > 0.35); hold('KeyW', ny < -0.45); hold('KeyS', ny > 0.5);
-    hold('ShiftLeft', ny < -0.45 && d >= R && g.state === 'walking');   // pushed all the way: run
+    was = stickRead(dx / R, dy / R, was); const keysOnly = funSeated() || modePick.on;   // rides, games and the travel list read A and D; everything else the push itself
+    input.stick = keysOnly ? null : was.steer;
+    hold('KeyA', keysOnly && was.a); hold('KeyD', keysOnly && was.d); hold('KeyW', was.w); hold('KeyS', was.s);
+    hold('ShiftLeft', was.full && phoneSprint(now));
   };
   zone.addEventListener('pointerdown', e => {
     if (sid !== null) return; e.preventDefault(); sid = e.pointerId; try { zone.setPointerCapture(sid); } catch (_) { /* old browsers */ }
@@ -31430,29 +31837,43 @@ function goHome(first) {
     base.style.left = (ox - r.left) + 'px'; base.style.top = (oy - r.top) + 'px'; base.classList.add('on'); stick(e);
   });
   zone.addEventListener('pointermove', e => { if (e.pointerId === sid) stick(e); });
-  const let_go = e => { if (e.pointerId !== sid) return; sid = null; for (const k of ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ShiftLeft']) hold(k, false); home(); };
-  zone.addEventListener('pointerup', let_go); zone.addEventListener('pointercancel', let_go);
+  const drop = () => { sid = null; was = null; input.stick = null; for (const k of ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ShiftLeft']) hold(k, false); home(); };
+  const let_go = e => { if (e.pointerId === sid) drop(); };
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(k, let_go);
 
-  // right thumb: the smart button (what it does changes with what is round you), jump, and boost
-  const act = el('button', 'tact'); act.hidden = true; let actKey = '';
+  // right thumb: the smart button (what it does changes with what is round you) and, beside and above it, what this ride can do
+  const right = el('div', 'tright'), act = el('button', 'tact', '', right); act.hidden = true; let actKey = '';
   press(act, () => { if (actKey) tap(actKey); });
-  const jump = el('button', 'tbtn tjump', '<b>⤒</b><small>Jump</small>');
-  press(jump, () => send('Space', 'keydown'), () => send('Space', 'keyup'));
-  const boost = el('button', 'tbtn tboost', '<b>🚀</b><small>Boost</small>');
-  press(boost, () => tap('KeyB'));
+  const B = {}; let shown = '';
+  for (const k in PHONE_BTN) {
+    const [ic, w, code, keep] = PHONE_BTN[k], b = B[k] = el('button', 'tbtn', '<b>' + ic + '</b><small>' + w + '</small>', right); b.hidden = true; b.dataset.k = k;
+    if (keep) press(b, () => send(code, 'keydown'), () => send(code, 'keyup')); else press(b, () => tap(code));
+  }
+  // under the map: the view, and the camera
+  const side = el('div', 'tside');
+  press(el('button', 'ttop', '👁', side), () => tap('KeyC')); press(el('button', 'ttop', '📷', side), () => tap('KeyP'));
+  side.children[0].setAttribute('aria-label', 'Change view'); side.children[1].setAttribute('aria-label', 'Take a photo');
+  // a call, the home button or another app: nothing stays pressed
+  const all_up = () => { drop(); for (const b of right.querySelectorAll('.tbtn.dn')) { b.classList.remove('dn'); const q = PHONE_BTN[b.dataset.k]; if (q[3]) send(q[2], 'keyup'); } };
+  addEventListener('blur', all_up); document.addEventListener('visibilitychange', () => { if (document.hidden) all_up(); });
 
   // top left: pause, and the menu with everything else, each with a picture and a word
   const pause = el('button', 'ttop tpause', '⏸'); press(pause, () => tap('Escape'));
   const menuB = el('button', 'ttop tmenub', '☰'); const menu = el('div', 'tmenu');
-  const MENU = [['🗺', 'Map of India', 'KeyY'], ['🪂', 'How to travel', 'KeyL'], ['🚲', 'Get on or off', 'KeyF'], ['⏩', 'Cruise', 'KeyG'],
-    ['📷', 'Photo', 'KeyP'], ['🔍', 'What is this?', 'KeyX'], ['🔭', 'Binoculars', 'KeyB', 'walk'], ['📱', 'Phone', 'KeyI']];
+  const MENU = [['🗺', 'India map', 'KeyY'], ['📍', 'Local map', 'KeyM'], ['🪂', 'Travel', 'KeyL'], ['🚲', 'On or off', 'KeyF'], ['🎡', 'Play here', 'KeyQ', 'walk'], ['⏩', 'Cruise', 'KeyG'],
+    ['📷', 'Photo', 'KeyP'], ['🎞', 'Photo mode', 'KeyP', '', 1], ['👁', 'View', 'KeyC'], ['🔍', 'What is this?', 'KeyX'], ['🔭', 'Binoculars', 'KeyB', 'walk'], ['📱', 'Phone', 'KeyI'],
+    ['🕐', 'Skip time', 'KeyN'], ['🌦', 'Weather', 'KeyK'], ['🍂', 'Season', 'KeyU'], ['📻', 'Radio', 'KeyJ'], ['🎵', 'Music', 'KeyO'], ['🔊', 'Sound', 'KeyV'], ['🚙', 'Crew jeep', 'Tab'], ['👥', 'Pilots', 'KeyH']];
+  if (document.fullscreenEnabled) MENU.push(['⛶', 'Full screen', 'full']);
   menu.innerHTML = '<div class="tmh">Menu<button class="tmx" aria-label="Close">✕</button></div><div class="tmg">' +
     MENU.map((m, i) => '<button data-i="' + i + '"' + (m[3] ? ' data-only="' + m[3] + '"' : '') + '><b>' + m[0] + '</b>' + m[1] + '</button>').join('') + '</div>';
-  const menuOpen = on => { menu.classList.toggle('on', on); document.body.classList.toggle('tmenu-on', on); };
+  const menuOpen = on => { drop(); menu.classList.toggle('on', on); document.body.classList.toggle('tmenu-on', on); };
   press(menuB, () => menuOpen(!menu.classList.contains('on')));
   menu.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    menuOpen(false); if (b.dataset.i !== undefined) setTimeout(() => tap(MENU[+b.dataset.i][2]), 30);
+    menuOpen(false); if (b.dataset.i === undefined) return;
+    const m = MENU[+b.dataset.i];
+    if (m[2] === 'full') { try { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (_) { /* not allowed here */ } return; }
+    setTimeout(() => { if (m[4]) dispatchEvent(new KeyboardEvent('keydown', { code: m[2], key: 'P', shiftKey: true, bubbles: true })); else tap(m[2]); }, 30);
   });
 
   // the reserve parachute: big and red, shown only in wing trouble (game.js shows it)
@@ -31469,10 +31890,14 @@ function goHome(first) {
   window.touchActSet = (a, st) => {
     const lab = a ? a.label : '';
     if (act.dataset.l !== lab) { act.dataset.l = lab; act.hidden = !a; if (a) { const i = lab.indexOf(' '); act.innerHTML = '<b>' + lab.slice(0, i) + '</b>' + lab.slice(i + 1); act.classList.remove('pop'); void act.offsetWidth; act.classList.add('pop'); } }
-    actKey = a ? a.key : '';
-    st = st || {};
-    const j = st.flying ? 'Down' : 'Jump'; if (jump.dataset.l !== j) { jump.dataset.l = j; jump.innerHTML = '<b>' + (st.flying ? '⤓' : '⤒') + '</b><small>' + j + '</small>'; }
-    boost.hidden = !(st.flying || st.vehicle);
+    actKey = a ? a.key : ''; now = st = st || {};
+    const L = phoneButtons(st, actKey), sig = L.join() + '|' + st.gear + '|' + (st.cool || 0);
+    if (sig !== shown) {
+      shown = sig;
+      for (const k in B) { const on = L.includes(k), b = B[k]; if (b.hidden === on) { if (!on && b.classList.contains('dn')) { b.classList.remove('dn'); if (PHONE_BTN[k][3]) send(PHONE_BTN[k][2], 'keyup'); } b.hidden = !on; } }
+      B.gearUp.lastChild.textContent = B.gearDn.lastChild.textContent = 'Gear ' + st.gear; B.gearUp.disabled = st.gear >= 4; B.gearDn.disabled = st.gear <= 1;
+      B.boost.lastChild.textContent = st.cool ? st.cool + ' s' : 'Boost'; B.boost.classList.toggle('wait', !!st.cool);
+    }
     for (const b of menu.querySelectorAll('[data-only]')) b.disabled = b.dataset.only === 'walk' && !st.walking;
   };
   document.body.appendChild(pad);

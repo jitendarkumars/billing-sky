@@ -5,7 +5,7 @@ const path = require('path');
 const { PWA_HEAD, pwaWrite } = require('./pwa.js');
 const { BOOT_CSS, BOOT_HTML } = require('./boot.js');
 
-const files = ['math.js', 'noise.js', 'dem-data.js', 'water-data.js', 'valleys-data.js', 'valleys.js', 'dem.js', 'regions.js', 'circuits-data.js', 'circuits.js', 'physics.js', 'solid.js', 'models-data.js', 'deity-data.js', 'garden-data.js', 'kit-models.js', 'models.js', 'bodies.js', 'vehicles.js', 'autopilot.js', 'pilot.js', 'missions.js', 'endless.js', 'quests.js', 'people.js', 'env.js', 'weather.js', 'storms.js', 'trouble.js', 'wingclass.js', 'landing.js', 'shop.js', 'kashi.js', 'sites.js', 'monuments.js', 'modes.js', 'places.js', 'crew.js', 'encounters.js', 'xc.js', 'comp.js', 'story.js', 'tandem.js', 'school.js', 'hike.js', 'aipilots.js', 'feed.js', 'shots.js', 'flights.js', 'bharat.js', 'seasons.js', 'coast.js', 'learn.js', 'journey.js', 'hubs.js', 'stops.js', 'stops2.js', 'stops3.js', 'stops4.js', 'scatter.js', 'fx.js', 'scan.js', 'binoculars.js', 'explore.js', 'play.js', 'vijay.js', 'chal.js', 'fun.js', 'mandir.js', 'mandir2.js', 'aadar.js', 'utsav.js', 'utsav2.js', 'utsav3.js', 'khel.js', 'andar.js', 'andar2.js', 'raaz.js', 'raaz2.js', 'raaz3.js', 'garden.js', 'traffic.js', 'wing.js', 'hero-data.js', 'character.js', 'world.js', 'world-data.js', 'wgsl.js', 'synth.js', 'space.js', 'audio.js', 'radio.js', 'i18n.js', 'hud-phone.js', 'game.js', 'indiamap-data.js', 'ui.js', 'settings.js', 'photomode.js', 'replay.js', 'mp.js', 'touch.js', 'tilt.js', 'gamepad.js'];
+const files = ['math.js', 'noise.js', 'dem-data.js', 'water-data.js', 'valleys-data.js', 'valleys.js', 'dem.js', 'regions.js', 'circuits-data.js', 'circuits.js', 'physics.js', 'solid.js', 'models-data.js', 'deity-data.js', 'garden-data.js', 'kit-models.js', 'models.js', 'bodies.js', 'vehicles.js', 'autopilot.js', 'pilot.js', 'missions.js', 'endless.js', 'quests.js', 'people.js', 'env.js', 'weather.js', 'storms.js', 'trouble.js', 'wingclass.js', 'landing.js', 'shop.js', 'kashi.js', 'sites.js', 'monuments.js', 'modes.js', 'places.js', 'crew.js', 'encounters.js', 'xc.js', 'comp.js', 'story.js', 'tandem.js', 'school.js', 'hike.js', 'aipilots.js', 'feed.js', 'shots.js', 'flights.js', 'bharat.js', 'seasons.js', 'coast.js', 'learn.js', 'journey.js', 'hubs.js', 'stops.js', 'stops2.js', 'stops3.js', 'stops4.js', 'scatter.js', 'fx.js', 'scan.js', 'binoculars.js', 'explore.js', 'play.js', 'vijay.js', 'chal.js', 'fun.js', 'mandir.js', 'mandir2.js', 'aadar.js', 'utsav.js', 'utsav2.js', 'utsav3.js', 'khel.js', 'andar.js', 'andar2.js', 'raaz.js', 'raaz2.js', 'raaz3.js', 'garden.js', 'traffic.js', 'wing.js', 'hero-data.js', 'character.js', 'world.js', 'world-data.js', 'wgsl.js', 'synth.js', 'space.js', 'audio.js', 'radio.js', 'i18n.js', 'hud-phone.js', 'lite.js', 'webgl.js', 'game.js', 'indiamap-data.js', 'ui.js', 'settings.js', 'photomode.js', 'replay.js', 'mp.js', 'touch.js', 'tilt.js', 'gamepad.js'];
 const srcRoot = path.join(__dirname, '..', 'source');
 
 let js = '';
@@ -413,7 +413,6 @@ ${PWA_HEAD}
     body:has(#touchpad) #radio, body:has(#touchpad) #story { bottom: 290px; }
     body:has(#touchpad) #radio.on:not(.talk), body:has(#touchpad):has(#story.on) #radio { opacity: 0; }
     body:has(#touchpad) #banner small { display: block; font-size: 13px; }
-    #sigbar { left: auto; right: 6px; bottom: auto; top: 26%; transform: none; flex-direction: column; overflow: visible; }   /* clear of the thumb buttons and the minimap */
     #sigbar button { font-size: 18px; padding: 6px 7px; }
   }
   body.photo #run, body.photo #compass, body.photo #ctl, body.photo #tip, body.photo #tags, body.photo #stats, body.photo #help, body.photo #goal,
@@ -458,31 +457,52 @@ ${PWA_HEAD}
   .tbase.on span { display: none; }
   .tknob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: linear-gradient(#ffb347, #e8742a); box-shadow: 0 4px 14px #0008; }
   .tbase:not(.on) .tknob { opacity: .45; }
-  .tact { position: fixed; right: 16px; bottom: 26px; min-width: 112px; height: 78px; padding: 0 18px; border-radius: 40px; border: 2px solid #fff8; background: linear-gradient(#ffb347, #e8742a); box-shadow: 0 6px 18px #0009;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800 !important; font-size: 16px !important; color: #2a1400 !important; }
-  .tact b { font-size: 26px; line-height: 1; } .tact[hidden] { display: none; } .tact.pop { animation: tpop .35s ease-out; } .tact.dn { transform: scale(.94); filter: brightness(1.1); }
+  .tright { position: fixed; right: 10px; bottom: 18px; width: 172px; display: flex; flex-flow: row-reverse wrap-reverse; gap: 8px; align-items: center; pointer-events: none; }
+  .tact { width: 92px; height: 54px; padding: 0 6px; border-radius: 28px; border: 2px solid #fff8; background: linear-gradient(#ffb347, #e8742a); box-shadow: 0 4px 14px #0008; overflow: hidden; white-space: nowrap;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800 !important; font-size: 13px !important; color: #2a1400 !important; }
+  .tact b { font-size: 19px; line-height: 1.1; } .tact[hidden] { display: flex; visibility: hidden; } .tact.pop { animation: tpop .35s ease-out; } .tact.dn { transform: scale(.94); filter: brightness(1.1); }
   @keyframes tpop { 0% { transform: scale(.7); } 70% { transform: scale(1.08); } 100% { transform: scale(1); } }
-  .tbtn { position: fixed; width: 68px; height: 68px; border-radius: 50%; border: 2px solid #ffffff55; background: #0009; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
-  .tbtn b { font-size: 24px; line-height: 1; } .tbtn small { font-size: 11px; opacity: .85; } .tbtn.dn { background: #fff5; } .tbtn[hidden] { display: none; }
-  .tjump { right: 146px; bottom: 30px; } .tboost { right: 38px; bottom: 120px; }
-  .tres { right: 16px; top: calc(22vh + 70px); width: 84px; height: 84px; background: #b3141c; border-color: #ff8a8a; }
-  .ttop { position: fixed; top: 10px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #fff6; background: #0008; font-size: 18px !important; }
-  .tpause { left: 10px; top: 180px; } .tmenub { left: 10px; top: 232px; }
-  .tmenu { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, 92vw); padding: 12px; border-radius: 20px; background: #12162aee; border: 1px solid #ffffff2a; box-shadow: 0 12px 40px #000a; display: none; pointer-events: auto; z-index: 45; }
+  .tbtn { width: 52px; height: 52px; padding: 0; border-radius: 50%; border: 2px solid #ffffff55; background: #0009; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+  .tbtn b { font-size: 19px; line-height: 1; } .tbtn small { font-size: 10px; opacity: .9; white-space: nowrap; } .tbtn.dn { background: #fff5; } .tbtn[hidden] { display: none; } .tbtn:disabled { opacity: .4; } .tbtn.wait { opacity: .6; }
+  .tside { position: fixed; top: 296px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; right: 10px; }
+  .tres { position: fixed; right: 64px; top: calc(22vh + 130px); width: 84px; height: 84px; background: #b3141c; border-color: #ff8a8a; }
+  .ttop { width: 44px; padding: 0; height: 44px; border-radius: 50%; border: 1px solid #fff6; background: #0008; font-size: 18px !important; }
+  .tpause, .tmenub { position: fixed; top: 8px; } .tpause { left: 8px; } .tmenub { left: 58px; }
+  .tmenu { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, 92vw); max-height: calc(100dvh - 16px); overflow-y: auto; box-sizing: border-box; padding: 12px; border-radius: 20px; background: #12162aee; border: 1px solid #ffffff2a; box-shadow: 0 12px 40px #000a; display: none; pointer-events: auto; z-index: 45; }
   .tmenu.on { display: block; } .tmh { display: flex; justify-content: space-between; align-items: center; font: 800 18px system-ui; color: #ffd08a; padding: 2px 4px 10px; }
   .tmx { width: 40px; height: 40px; border-radius: 50%; border: 0; background: #ffffff1a; }
-  .tmg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; } .tmg button { height: 74px; border-radius: 14px; border: 1px solid #ffffff22; background: #ffffff12; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; }
-  .tmg button b { font-size: 26px; line-height: 1; } .tmg button:disabled { opacity: .35; } .tmg button:active { background: #ff9a2e55; }
+  .tmg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; } .tmg button { touch-action: manipulation !important; height: 62px; padding: 0 2px; border-radius: 14px; border: 1px solid #ffffff22; background: #ffffff12; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12.5px !important; }
+  .tmg button b { font-size: 21px; line-height: 1; } .tmg button:disabled { opacity: .35; } .tmg button:active { background: #ff9a2e55; }
   body.tphone #ctl { display: none !important; }
   body.tphone #exp kbd, body.tphone #lq kbd { display: none; }   /* no key badges on a phone */
   body.tphone #tip { top: 116px; bottom: auto; max-width: 88vw; pointer-events: auto; cursor: pointer; z-index: 21; }
   body.tphone #tip { max-width: 92vw; } body.tphone #tip div { padding: 6px 14px; border-radius: 999px; font-size: 15px; line-height: 1.3; text-align: center; margin: 0; }
   body.tphone #tip i { font-style: normal; font-size: 11px; opacity: .6; margin-left: 4px; }
   body.tphone #tip.open div { border-radius: 12px; font-size: 14px; text-align: left; margin-bottom: 4px; }
-  body.tphone #minimap { top: 180px; bottom: auto; right: 10px; width: 104px; height: 104px; }
-  body.tphone #mmdist { top: 286px; bottom: auto; right: 10px; width: 104px; font-size: 11px; }
-  body.tphone #banner.low { top: 24%; bottom: auto; } body.tphone #banner.low.mis { top: 39%; } body.tphone #toast { top: 30%; font-size: 17px; }
-  body.tmenu-on .tzone, body.tmenu-on .tact, body.tmenu-on .tbtn { visibility: hidden; }
+  body.tphone canvas { touch-action: none; }
+  /* held upright, from the top: pause, menu, status and score · compass · speed, arrow and coins · the message · the map, with titles beside it */
+  body.tphone #rregion, body.tphone #goal { left: 108px; right: 92px; top: 11px; transform: none; width: auto; max-width: none; text-align: center; white-space: normal; font-size: 11px; letter-spacing: 0; line-height: 1.4; max-height: 31px; overflow: hidden; }
+  body.tphone #rscore { right: 14px; top: 14px; font-size: 26px; } body.tphone #rcombo { right: 14px; top: 40px; font-size: 14px; } body.tphone #compass { top: 56px; width: 84vw; }
+  body.tphone #stats { top: 93px; left: 12px; font-size: 10px; letter-spacing: -.03em; } body.tphone #rcoins { top: 90px; right: 14px; font-size: 13px; } body.tphone #rpow { top: 300px; right: 62px; } body.tphone #rarrow { top: 90px; }
+  body.tphone #minimap { top: 164px; bottom: auto; right: 10px; width: 100px; height: 100px; }
+  body.tphone #mmdist { top: 264px; bottom: auto; right: 10px; width: 100px; font-size: 11px; line-height: 1.2; max-height: 27px; overflow: hidden; }
+  body.tphone #banner.low, body.tphone #banner.low.mis { top: 164px; bottom: auto; left: 52px; right: 118px; transform: none; width: auto; max-width: none; } body.tphone #banner.low b { font-size: 21px; letter-spacing: .02em; } body.tphone #banner.low small { font-size: 11px; }
+  body.tphone #toast { top: max(43%, 304px); font-size: 17px; width: max-content; max-width: 64vw; text-align: center; }
+  body.tphone #sigbar { left: 50%; right: auto; top: auto; bottom: 214px; transform: translateX(-50%); flex-direction: row; overflow-x: auto; }
+  body.tphone #tip { top: 120px; }
+  /* held sideways: the map and the side buttons go along the top, so both thumbs have the bottom corners to themselves */
+  @media (orientation: landscape) and (max-height: 560px) {
+    body.tphone #rregion, body.tphone #goal { left: 220px; right: 210px; top: 8px; max-height: 17px; } body.tphone #compass { top: 26px; width: 38vw; } body.tphone #rarrow { top: 60px; }
+    body.tphone #stats { top: 58px; left: 14px; } body.tphone #rscore { right: 116px; top: 12px; } body.tphone #rcombo { right: 116px; top: 40px; } body.tphone #rcoins { right: 116px; top: 58px; } body.tphone #rpow { top: 80px; right: 116px; }
+    body.tphone #minimap { top: 8px; width: 92px; height: 92px; } body.tphone #mmdist { top: 100px; width: 92px; }
+    .tside { top: 8px; left: 108px; right: auto; flex-direction: row; gap: 6px; } .tright { width: 232px; bottom: 12px; } .tzone { width: 46vw; height: 62vh; } .tbase { left: 84px; top: calc(100% - 76px); }
+    body.tphone #ralt, body.tphone #ren { top: 78px; height: 74px; transform: none; } body.tphone #rlbl { top: 154px; } body.tphone #rboost { top: auto; bottom: 10px; left: 170px; max-width: calc(100vw - 420px); overflow: hidden; text-overflow: ellipsis; }
+    body.tphone #tip { top: 92px; max-width: 46vw; } body.tphone #banner.low, body.tphone #banner.low.mis { top: 128px; left: 160px; right: 160px; } body.tphone #toast { top: 60%; max-width: 46vw; }
+    body.tphone #sigbar { bottom: 34px; max-width: calc(100vw - 430px); } .tres { right: 250px; top: auto; bottom: 14px; } .tmenu { width: min(660px, 94vw); } .tmg { grid-template-columns: repeat(6, 1fr); } .tmg button { height: 56px; } .tmh { padding-bottom: 4px; }
+  }
+  body.tmenu-on #touchpad { z-index: 60; }   /* over every card and question, which would take the taps */
+  body.tmenu-on .tzone, body.tmenu-on .tright, body.tmenu-on .tside, body.tmenu-on #banner, body.tmenu-on #tip { visibility: hidden; }
+  body.tmenu-on .tright *, body.tmenu-on .tside * { visibility: hidden; }
   @media (prefers-reduced-motion: reduce) { #sos.lvl3 { animation: none; } }
   .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; max-height: 46vh; overflow: auto; }
   .gal .ph { padding: 0 !important; margin: 0 !important; width: auto !important; height: auto !important; min-width: 0 !important; border: 1px solid #ffffff22 !important; border-radius: 8px !important; overflow: hidden; background: #0004 !important; cursor: pointer; text-align: left; text-transform: none !important; letter-spacing: normal !important; box-shadow: none !important; display: block; }
