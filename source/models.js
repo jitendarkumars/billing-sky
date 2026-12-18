@@ -36,6 +36,7 @@ function mdlIndex() { runAll(mdlIndexJob()); }
 function* mdlIndexJob() {
   const grid = new Map(), L = MDL.list;
   yield* slices(L.length, 40000, (i, end) => { for (; i < end; i++) { const e = L[i]; if (!e) continue; const k = Math.floor(e[1] / MDL_CELL) + ',' + Math.floor(e[3] / MDL_CELL); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(e); } });
+  for (const a of grid.values()) mdlReach(a);
   MDL.grid = grid; MDL.nx = 1e9;
 }
 // lean a placed model (a parked jeep or lorry) to the ground under it: half its length and width each way
@@ -55,10 +56,16 @@ function mdlDyn(name, x, y, z, heading, pitch, roll, c, s) {
 }
 
 // the models worth drawing around a camera: far ones drop out when they are under about a pixel and a half
+// how far off anything in a cell is still drawn: rf for the models seen from afar (bigger ones further), rn when some are drawn only
+// near (out to MDL.lod). A cell all of whose models are out of reach is passed by without looking at them one by one
+function mdlReach(a) { let rf = 0, rn = 0; for (const e of a) if (e[12]) rn = 1; else rf = Math.max(rf, Math.min(MDL_FAR, e[11] * 600)); a.rf = rf; a.rn = rn; }
 function mdlNear(x, z, lod) {
   const o = [], R = Math.ceil(MDL_FAR / MDL_CELL), cx = Math.floor(x / MDL_CELL), cz = Math.floor(z / MDL_CELL), slack = 45;
   for (let i = cx - R; i <= cx + R; i++) for (let j = cz - R; j <= cz + R; j++) {
     const a = MDL.grid.get(i + ',' + j); if (!a) continue;
+    if (a.rf === undefined) mdlReach(a);
+    const ex = Math.max(i * MDL_CELL - x, 0, x - (i + 1) * MDL_CELL), ez = Math.max(j * MDL_CELL - z, 0, z - (j + 1) * MDL_CELL);   // to the nearest edge of the cell
+    if (Math.hypot(ex, ez) > Math.max(a.rf, a.rn ? lod : 0) + slack) continue;
     for (const e of a) { const d = Math.hypot(e[1] - x, e[3] - z); if (d < (e[12] ? lod : Math.min(MDL_FAR, e[11] * 600)) + slack) o.push(e); }
   }
   return o;

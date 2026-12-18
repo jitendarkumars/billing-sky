@@ -144,11 +144,11 @@ function busSet() {
   const t = c.currentTime, m = mus.on ? mus.vol : 0;
   for (const D of [audio.bus, audio.echo]) { D.music.gain.setTargetAtTime(m, t, 0.4); D.world.gain.setTargetAtTime(audio.natVol, t, 0.3); }
 }
-function audioSet(on) { audio.on = !!on; if (audio.master) audio.master.gain.setTargetAtTime(audio.on ? 1 : 0, audio.ctx.currentTime, 0.05); }
+function audioSet(on) { audio.on = !!on; if (audio.master) audio.master.gain.setTargetAtTime(audio.on ? 1 : 0, audio.ctx.currentTime, 0.05); if (audio.on) audioRest(); else if (audio.ctx) setTimeout(audioRest, 400); }   // (the fade first, then rest)
 function audioToggle() { audioSet(!audio.on); return audio.on; }
 function musicToggle() { mus.on = !mus.on; busSet(); return mus.on; }
 function musicSet(v) { mus.on = v > 0; if (v > 0) mus.vol = v; busSet(); }
-for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => { audioInit(); if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume(); });
+for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => { audioInit(); audioRest(); });
 
 // ---- the band: a tanpura, one lead (bansuri, sitar or santoor) and tabla, playing tunes from synth.js. A piece opens with the
 // lead alone, the drum joins for the tune, then it thins out and stops, and for a minute you hear only the place you are in ----

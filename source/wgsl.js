@@ -21,6 +21,31 @@ struct U {
   land : array<vec4u, 2025>,   // the world's land, 720 x 360 bits (Natural Earth), written once at start
 };
 @group(0) @binding(0) var<uniform> u : U;
+// the sun's shadows (shade.js): the scene's depth seen from the sun, twice, side by side in one picture: sharp close by, coarser far out
+struct Shade {
+  near : mat4x4f,      // from a point relative to the camera to the sun's picture
+  far : mat4x4f,
+  p : vec4f,           // x how dark (0: none), y and z metres to stand off a surface near and far, w taps to a side
+  q : vec4f,           // xy one texel of the picture, z 1 by lamplight, indoors
+};
+@group(0) @binding(2) var<uniform> sh : Shade;
+@group(0) @binding(3) var shTex : texture_depth_2d;
+@group(0) @binding(4) var shSamp : sampler_comparison;
+// how much of the sun reaches a point (from the camera) on a surface facing n: 1 all of it
+fn sunlit(rel : vec3f, n : vec3f) -> f32 {
+  if (sh.p.x < 0.01) { return 1.0; }
+  var c = (sh.near * vec4f(rel + n * sh.p.y, 1.0)).xyz; var at = 0.25; var k = 1.0;
+  if (max(abs(c.x), abs(c.y)) > 0.95) {
+    c = (sh.far * vec4f(rel + n * sh.p.z, 1.0)).xyz; at = 0.75; k = 1.0 - smoothstep(0.75, 0.97, max(abs(c.x), abs(c.y)));
+    if (k <= 0.0 || c.z > 1.0 || c.z < 0.0) { return 1.0; }
+  }
+  let uv = vec2f(at + c.x * 0.25, 0.5 - c.y * 0.5); var s = 0.0; let w = sh.p.w;
+  for (var i = 0.0; i < w; i += 1.0) { for (var j = 0.0; j < w; j += 1.0) { s += textureSampleCompareLevel(shTex, shSamp, uv + (vec2f(i, j) - (w - 1.0) * 0.5) * sh.q.xy, c.z); } }
+  return 1.0 - sh.p.x * k * (1.0 - s / (w * w));
+}
+// the light by the sun's height: golden when it is low, clear and nearly white when it is up
+fn lowSun() -> f32 { return max(max(1.0 - smoothstep(0.12, 0.34, u.sun.y), smoothstep(0.0, 0.3, u.env.x)), sh.q.z); }
+fn sunCol() -> vec3f { return mix(vec3f(1.04, 0.94, 0.80), vec3f(1.25, 1.03, 0.80), lowSun()); }
 
 // to the screen from a point relative to the camera. The far sites are up to 185 km from the origin, where u.vp times a world
 // point loses centimetres in f32 and nearby surfaces show through each other; offsets from the camera stay exact. Everything
@@ -337,12 +362,13 @@ fn terrainN(x : f32, z : f32) -> vec3f {
 }
 fn applyFog(col : vec3f, dist : f32, h : f32) -> vec3f {
   let sun = u.sun.xyz;
-  let haze = mix(vec3f(0.85, 0.72, 0.58), vec3f(0.15, 0.20, 0.25), u.env.x);   // after dark the air is blue, not gold
+  let gold = lowSun();
+  let haze = mix(mix(vec3f(0.68, 0.84, 1.02), vec3f(0.85, 0.72, 0.58), gold), vec3f(0.15, 0.20, 0.25), u.env.x);   // after dark the air is blue, not gold
   let d = dist * u.fogD.x;
   let valleyPool = clamp(1.0 - (h - u.fogD.y) / 150.0, 0.0, 1.0) * 0.18 * min(dist / 3000.0, 1.0);
   let f = 1.0 - exp(-d * d - valleyPool);
   let glow = pow(max(dot(normalize(vec3f(dist, h * 0.1, dist * 0.3)), sun), 0.0), 4.0);
-  return mix(col, haze + vec3f(0.5, 0.25, 0.0) * glow * (1.0 - u.env.x), clamp(f, 0.0, 1.0));
+  return mix(col, haze + mix(vec3f(0.22, 0.17, 0.08), vec3f(0.5, 0.25, 0.0), gold) * glow * (1.0 - u.env.x), clamp(f, 0.0, 1.0));
 }
 `;
 
@@ -351,9 +377,8 @@ struct VSOut { @builtin(position) pos : vec4f, @location(0) dir : vec3f };
 @vertex fn vs(@builtin(vertex_index) vi : u32) -> VSOut {
   var p = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));
   var o : VSOut;
-  let q = vec4f(p[vi], 0.9999, 1.0);
-  let w = u.invVP * q;
-  o.pos = q;
+  let w = u.invVP * vec4f(p[vi], 0.9999, 1.0);
+  o.pos = vec4f(p[vi], 1.0, 1.0);   // at the very back: drawn after the ground, so only where there is sky
   o.dir = w.xyz / w.w - u.camTime.xyz;
   return o;
 }
@@ -367,13 +392,15 @@ fn cloudFBM(p : vec2f) -> f32 {
   let sun = normalize(u.sun.xyz);
   let sd = max(dot(dir, sun), 0.0);
   let horiz = exp(-max(dir.y, 0.0) * 3.0);
-  var col = mix(vec3f(0.25, 0.32, 0.48), vec3f(0.75, 0.55, 0.38), horiz);
-  col = mix(col, vec3f(0.10, 0.16, 0.34), max(dir.y, 0.0) * 1.6);
+  let gold = lowSun(); let up = max(dir.y, 0.0);
+  let day = mix(mix(vec3f(0.26, 0.58, 1.12), vec3f(0.74, 0.96, 1.18), horiz * horiz), vec3f(0.11, 0.32, 0.82), min(up * 1.3, 1.0));
+  let eve = mix(mix(vec3f(0.25, 0.32, 0.48), vec3f(0.75, 0.55, 0.38), horiz), vec3f(0.10, 0.16, 0.34), up * 1.6);
+  var col = mix(day, eve, gold);
   // after dark: deep blue overhead, a little lighter at the horizon
   let nt = u.env.x * (1.0 - u.space.x);
   col = mix(col, mix(vec3f(0.17, 0.24, 0.30), vec3f(0.03, 0.045, 0.075), sqrt(max(dir.y, 0.0))), nt * 0.95);
   // sun disk + glow
-  col += (vec3f(1.0, 0.75, 0.42) * pow(sd, 900.0) * 8.0 + vec3f(1.0, 0.55, 0.20) * pow(sd, 18.0) * 0.55 + vec3f(1.0, 0.40, 0.12) * pow(sd, 3.0) * 0.18) * (1.0 - nt);
+  col += (mix(vec3f(1.0, 0.92, 0.76), vec3f(1.0, 0.75, 0.42), gold) * pow(sd, 900.0) * 8.0 + mix(vec3f(0.40, 0.36, 0.28), vec3f(1.0, 0.55, 0.20), gold) * pow(sd, 18.0) * 0.55 + mix(vec3f(0.22, 0.20, 0.16), vec3f(1.0, 0.40, 0.12), gold) * pow(sd, 3.0) * 0.18) * (1.0 - nt);
   if (nt > 0.3 && dir.y > 0.03) {
     let t = u.camTime.w; let clear = (1.0 - u.env.y) * (1.0 - u.env.z);
     // northern lights over Kashmir and Ladakh: curtains on a wandering line high in the north, green at the hem and rose above
@@ -429,13 +456,13 @@ fn cloudFBM(p : vec2f) -> f32 {
       let cov = u.env.y;
       let shape = smoothstep(0.52 - cov * 0.42, 0.78 - cov * 0.4, den);
       let lit = smoothstep(0.52, 0.95, den) * (1.0 - cov * 0.7);
-      let cc = mix(vec3f(0.45, 0.38, 0.42) * (1.0 - cov * 0.4), vec3f(1.05, 0.82, 0.6), lit) * mix(vec3f(1.0), vec3f(0.16, 0.24, 0.38), nt);
+      let cc = mix(mix(vec3f(0.60, 0.67, 0.78), vec3f(0.45, 0.38, 0.42), gold) * (1.0 - cov * 0.4), mix(vec3f(1.32, 1.31, 1.28), vec3f(1.05, 0.82, 0.6), gold), lit) * mix(vec3f(1.0), vec3f(0.16, 0.24, 0.38), nt);
       let fade = 1.0 - exp(-t * 0.00003);
       col = mix(col, cc, shape * fade * 0.92);
     }
   }
   // haze band
-  col = mix(col, mix(vec3f(0.88, 0.68, 0.45), vec3f(0.17, 0.23, 0.29), nt), exp(-abs(dir.y) * 9.0) * 0.6);
+  col = mix(col, mix(mix(vec3f(0.80, 0.95, 1.10), vec3f(0.88, 0.68, 0.45), gold), vec3f(0.17, 0.23, 0.29), nt), exp(-abs(dir.y) * 9.0) * 0.6);
   if (u.space.x > 0.0) { col = mix(col, spaceView(dir, sun), u.space.x); }
   return vec4f(col, 1.0);
 }
@@ -936,14 +963,15 @@ fn village(P : vec2f, v : vec3f) -> f32 { return 1.0 - smoothstep(v.z * 0.55, v.
   }
 
   // ---- lighting ----
-  let ndl = max(dot(n, sun), 0.0);
+  let lit = sunlit(in.wp - u.camTime.xyz, n);
+  let ndl = max(dot(n, sun), 0.0) * lit;
   let skyAmb = vec3f(0.40, 0.46, 0.58) * (0.55 + 0.45 * n.y) * in.ao;
-  var col = alb * (skyAmb + vec3f(1.28, 1.05, 0.82) * ndl * 1.6 * mix(1.0, in.ao, 0.5) * (1.0 - 0.4 * u.env.x));
-  col += vec3f(0.18, 0.07, 0.0) * ndl;
+  var col = alb * (skyAmb + sunCol() * ndl * 1.6 * mix(1.0, in.ao, 0.5) * (1.0 - 0.4 * u.env.x));
+  col += vec3f(0.18, 0.07, 0.0) * ndl * lowSun();
   // water reflects the sky and glints toward the sun
   let V = normalize(u.camTime.xyz - in.wp);
   let R = reflect(-V, vec3f(0.0, 1.0, 0.0));
-  let glint = pow(max(dot(R, sun), 0.0), 80.0);
+  let glint = pow(max(dot(R, sun), 0.0), 80.0) * lit;
   let fres = 0.25 + 0.6 * pow(1.0 - max(V.y, 0.0), 3.0);
   var waterCol = mix(vec3f(0.10, 0.16, 0.17), vec3f(0.55, 0.62, 0.72), fres) + vec3f(1.6, 1.2, 0.8) * glint;
   waterCol = mix(waterCol, mix(vec3f(0.02, 0.32, 0.42), vec3f(0.35, 0.65, 0.80), fres) + vec3f(1.6, 1.2, 0.8) * glint, lake);
@@ -1129,9 +1157,9 @@ fn masonry(in : VSOut) -> f32 {
     if (!wins) { alb *= mix(1.0, 0.82, fc.glass); fc.glass = 0.0; }
   }
   if (in.kind > 0.5 && in.kind < 1.5) { alb *= roofF; }   // roof: tile or slate rows, darker at the eaves
-  let ndl = (dot(n, sun) + wrap) / (1.0 + wrap);
+  let ndl = (dot(n, sun) + wrap) / (1.0 + wrap) * sunlit(in.wp - u.camTime.xyz, n);
   let skyAmb = vec3f(0.36, 0.42, 0.52) * (0.6 + 0.4 * n.y) + vec3f(0.07, 0.10, 0.17) * u.env.x;
-  var col = alb * (skyAmb + vec3f(1.25, 1.03, 0.80) * max(ndl, 0.0) * 1.5 * (1.0 - 0.5 * u.env.x));
+  var col = alb * (skyAmb + sunCol() * max(ndl, 0.0) * 1.5 * (1.0 - 0.5 * u.env.x));
   if (fc.glass > 0.0) {
     let r = reflect(-toV, n); let fr = 0.2 + 0.6 * pow(1.0 - max(dot(n, toV), 0.0), 3.0); let day = 1.0 - u.env.x;
     var gl = vec3f(0.045, 0.06, 0.075) * (0.4 + 0.6 * day) + mix(vec3f(0.26, 0.24, 0.20), vec3f(0.50, 0.66, 0.90), smoothstep(-0.1, 0.4, r.y)) * fr * day + vec3f(1.5, 1.25, 0.9) * pow(max(dot(r, sun), 0.0), 60.0) * day;
@@ -1181,10 +1209,10 @@ fn turn(v : vec3f, rot : f32, pitch : f32, roll : f32) -> vec3f {   // pitch, ro
   let v = toCam / max(dist, 0.001);
   var n = normalize(in.nrm);
   let sun = normalize(u.sun.xyz);
-  let ndl = max(dot(n, sun), 0.0);
+  let ndl = max(dot(n, sun), 0.0) * sunlit(in.rel, n);
   // the same light as the box props, so models and boxes side by side match
   let skyAmb = vec3f(0.36, 0.42, 0.52) * (0.6 + 0.4 * n.y) + vec3f(0.07, 0.10, 0.17) * u.env.x;   // and a little moonlight
-  var col = in.col * (skyAmb + vec3f(1.25, 1.03, 0.80) * ndl * 1.5 * (1.0 - 0.5 * u.env.x));
+  var col = in.col * (skyAmb + sunCol() * ndl * 1.5 * (1.0 - 0.5 * u.env.x));
   let g = max(in.shine, 0.0);
   if (g > 0.01) {   // gilding, paint, glass and chrome: the sun's glint, and the sky or the ground mirrored at a glance
     let day = 1.0 - 0.85 * u.env.x;
@@ -1192,7 +1220,7 @@ fn turn(v : vec3f, rot : f32, pitch : f32, roll : f32) -> vec3f {   // pitch, ro
     let fr = 0.06 + 0.5 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
     let sky = mix(vec3f(0.30, 0.27, 0.22), vec3f(0.55, 0.72, 0.98), smoothstep(-0.15, 0.35, r.y)) * day;
     let h = normalize(sun + v);
-    col += mix(vec3f(1.0), in.col * 1.6, 0.6) * (sky * fr + vec3f(1.5, 1.25, 0.95) * pow(max(dot(n, h), 0.0), 48.0) * 1.4 * day * step(0.001, ndl)) * g;
+    col += mix(vec3f(1.0), in.col * 1.6, 0.6) * (sky * fr + vec3f(1.5, 1.25, 0.95) * pow(max(dot(n, h), 0.0), 48.0) * 1.4 * day * smoothstep(0.0, 0.1, ndl)) * g;
   }
   if (in.shine < -0.5 && in.col.r < 0.3) {   // window glass: by day it holds the sky, or the street
     let r = reflect(-v, n); let fr = 0.22 + 0.6 * pow(1.0 - max(dot(n, v), 0.0), 3.0);
@@ -1205,14 +1233,16 @@ fn turn(v : vec3f, rot : f32, pitch : f32, roll : f32) -> vec3f {   // pitch, ro
 
 // monastery: same instancing, golden roof look via color baked in instances
 // windsock: pole cylinder + cone that waves with time
-// grass (garden.js): tufts made here point by point. 12 floats each: from the camera x,y,z, turn, size, r,g,b, ring, flowers, you from it x,z
+// grass (garden.js): tufts made here point by point. 12 floats each: from where they were gathered x,y,z, turn, size, r,g,b, ring, flowers.
+// The first 12: the camera from that point, how far each ring reaches, and you from that point
 const GRASS_SHADER = SHADER_COMMON + `
-struct VSOut { @builtin(position) pos : vec4f, @location(0) rel : vec3f, @location(1) col : vec3f, @location(2) up : f32 };
+struct VSOut { @builtin(position) pos : vec4f, @location(0) rel : vec3f, @location(1) col : vec3f, @location(2) up : f32, @location(3) lit : f32 };
 struct Inst { a : vec4f, b : vec4f, c : vec4f };
 @group(1) @binding(0) var<storage, read> insts : array<Inst>;
 fn gh(a : f32, b : f32) -> f32 { return fract(sin(a * 12.9898 + b * 78.233) * 43758.5453); }
 @vertex fn vs(@builtin(vertex_index) vi : u32, @builtin(instance_index) ii : u32) -> VSOut {
-  let I = insts[ii]; let ring = i32(I.c.x + 0.5); let s = I.b.x;
+  let H = insts[0]; let I = insts[ii]; let ring = i32(I.c.x + 0.5); let tp = I.a.xyz - H.a.xyz; let dh = length(tp.xz);   // from the camera
+  let s = I.b.x * (1.0 - smoothstep(H.b[ring] * 0.6, H.b[ring], dh)) * select(select(1.0, smoothstep(2.0, 7.0, dh), ring == 1), smoothstep(14.0, 32.0, dh), ring == 2);
   let per = select(3u, 9u, ring == 0); let bid = vi / per; let k = vi % per; let b = f32(bid); let ph = I.a.w;
   let flower = I.c.y > 0.5 && bid < 5u;
   // where this blade stands in the tuft, and its shape
@@ -1226,27 +1256,27 @@ fn gh(a : f32, b : f32) -> f32 { return fract(sin(a * 12.9898 + b * 78.233) * 43
     let q = P[array<u32, 9>(0u, 1u, 3u, 0u, 3u, 2u, 2u, 3u, 4u)[k]]; t = q.y; side = q.x;
     if (flower) { if (k < 3u) { t = select(0.0, 1.0, k == 2u); side = select(0.6, -0.6, k == 0u) * (1.0 - t); } else { t = 1.0; side = 0.0; } }
   }
-  let x0 = I.a.x + cos(an) * rr * s; let z0 = I.a.z + sin(an) * rr * s;
+  let x0 = tp.x + cos(an) * rr * s; let z0 = tp.z + sin(an) * rr * s;
   // the wind goes across it in slow waves, and it leans away from you
   let gx = x0 + u.camTime.x; let gz = z0 + u.camTime.z; let T = u.camTime.w;
   let wave = sin(gx * 0.35 + gz * 0.22 - T * 1.6) * 0.09 + sin(gx * 0.9 - gz * 0.7 - T * 2.9 + ph) * 0.04 + 0.05 * min(1.0, length(u.fogD.zw) * 0.2);
-  let away = vec2f(cos(an) * rr, sin(an) * rr) - I.c.zw; let ad = length(away); let push = (1.0 - smoothstep(0.25, 0.9, ad)) * 0.45;
+  let away = vec2f(cos(an) * rr, sin(an) * rr) - (H.c.xy - I.a.xz); let ad = length(away); let push = (1.0 - smoothstep(0.25, 0.9, ad)) * 0.45;
   let bend = vec2f(cos(dir), sin(dir)) * lean * t * t + (vec2f(0.8, 0.6) * wave + away / max(ad, 0.05) * push) * t * t * (hh / 0.5);
-  var p = vec3f(x0 + bend.x - sin(dir) * side * w, I.a.y + hh * t * (1.0 - push), z0 + bend.y + cos(dir) * side * w);
-  // light from below to above: dark at the root, pale at the tip
+  var p = vec3f(x0 + bend.x - sin(dir) * side * w, tp.y + hh * t * (1.0 - push), z0 + bend.y + cos(dir) * side * w);
+  // light from below to above: dark tp the root, pale tp the tip
   let dk = vec3f(0.228, 0.290, 0.133); let md = vec3f(0.44, 0.525, 0.243); let lt = vec3f(0.69, 0.745, 0.376);
   let tt = select(t, 0.25 + 0.55 * t, ring > 0);
   var col = select(mix(dk, md, tt / 0.55), mix(md, lt, (tt - 0.55) / 0.45), tt > 0.55) * I.b.yzw;
   col = mix(col, col * vec3f(0.72, 1.08, 0.62), u.season.x); col = mix(col, vec3f(0.66, 0.57, 0.34) * (0.6 + 0.5 * tt), u.season.w * 0.45);
   if (flower && ring == 0 && k > 2u) { let pa = f32(k) * 2.0944 + select(0.0, 1.0472, k > 5u) + ph; p += vec3f(cos(pa), 0.25, sin(pa)) * 0.05; col = select(vec3f(0.94, 0.52, 0.76), select(vec3f(0.98, 0.94, 0.98), vec3f(1.0, 0.80, 0.25), fract(ph * 3.7) > 0.6), fract(ph * 5.1) > 0.5); }
-  if (s < 0.04) { p = I.a.xyz; }
-  var o : VSOut; o.rel = p; o.col = col; o.up = tt; o.pos = clipRel(p); return o;
+  if (s < 0.04) { p = tp; }
+  var o : VSOut; o.rel = p; o.col = col; o.up = tt; o.lit = sunlit(vec3f(x0, tp.y + 0.05, z0), vec3f(0.0, 1.0, 0.0)); o.pos = clipRel(p); return o;
 }
 @fragment fn fs(in : VSOut) -> @location(0) vec4f {
   let sun = normalize(u.sun.xyz); let dist = length(in.rel);
   // thin leaves: lit from above like the turf, and glowing a little when the sun is behind them
   let back = pow(max(dot(in.rel / max(dist, 0.01), sun), 0.0), 3.0) * (1.0 - u.env.x);
-  var col = in.col * (vec3f(0.36, 0.42, 0.52) + vec3f(1.25, 1.03, 0.80) * (max(sun.y, 0.0) * 1.35 * (1.0 - 0.4 * u.env.x) + back * 0.6 * in.up));
+  var col = in.col * (vec3f(0.36, 0.42, 0.52) + sunCol() * in.lit * (max(sun.y, 0.0) * 1.35 * (1.0 - 0.4 * u.env.x) + back * 0.6 * in.up));
   return vec4f(applyFog(col, dist, in.rel.y + u.camTime.y), 1.0);
 }
 `;
@@ -1426,8 +1456,8 @@ fn markColour(in : VSOut) -> vec4f {
   let pp = in.uv * 3.0 + vec2f(in.seed * 17.0, in.seed * 31.0);
   a *= 0.6 + 0.4 * pnoise(pp);
   a *= 0.75;
-  let warm = vec3f(1.05, 0.78, 0.55);
-  let shade = vec3f(0.55, 0.45, 0.50);
+  let warm = mix(vec3f(1.06, 1.04, 1.0), vec3f(1.05, 0.78, 0.55), lowSun());
+  let shade = mix(vec3f(0.64, 0.70, 0.80), vec3f(0.55, 0.45, 0.50), lowSun());
   let c = mix(shade, warm, smoothstep(0.4, -0.6, in.uv.y));
   return vec4f(c, a);
 }
@@ -1505,18 +1535,18 @@ struct Obj {
     base = mix(base, base * vec3f(0.80, 0.72, 0.70), under * 0.4);
     trans = 0.55;
   }
-  let ndl = dot(n, sun);
+  let ndl = dot(n, sun); let lit = sunlit(in.wp - u.camTime.xyz, n);
   let skin = step(8.5, obj.mode.w);
-  let diff = max(ndl, 0.0) * sqrt(ao) * (1.0 - 0.12 * skin);
+  let diff = lit * max(ndl, 0.0) * sqrt(ao) * (1.0 - 0.12 * skin);
   // light through the cloth when the sun is behind it (canopy glows from below)
   let back = max(-ndl, 0.0) * trans + max(dot(n, -sun), 0.0) * 0.15 * obj.colA.a;
   var skyAmb = vec3f(0.36, 0.42, 0.52) * (0.6 + 0.4 * n.y) * ao;
   if (obj.mode.z < 0.5) { skyAmb = skyAmb * 1.3 + vec3f(0.24, 0.19, 0.13) * (0.7 - 0.3 * n.y) * ao * (1.0 - 0.7 * u.env.x); }   // the pilot: light back off the ground too
   let soft = skin * max(0.0, 0.35 - abs(ndl - 0.05)) * vec3f(0.55, 0.17, 0.08);   // light bleeding through skin where it turns from the sun
-  var col = base * (skyAmb + soft * ao + vec3f(1.25, 1.02, 0.80) * diff * 1.5) + base * vec3f(1.0, 0.55, 0.2) * back;
+  var col = base * (skyAmb + soft * ao + sunCol() * diff * 1.5) + base * vec3f(1.0, 0.55, 0.2) * back;
   // specular + sky reflection for pod shell, helmet, visor
   let H = normalize(sun + V);
-  let spec = pow(max(dot(n, H), 0.0), 60.0) * obj.mode.y;
+  let spec = pow(max(dot(n, H), 0.0), 60.0) * obj.mode.y * lit;
   let fres = pow(1.0 - max(dot(n, V), 0.0), 4.0) * obj.mode.y * 0.5;
   col += vec3f(1.3, 1.05, 0.8) * spec + vec3f(0.45, 0.55, 0.75) * fres;
   let dist = length(in.wp - u.camTime.xyz);
@@ -1567,9 +1597,10 @@ struct Inst { p0 : vec4f, p1 : vec4f, p2 : vec4f }; // p0 base xyz + phase; p1 h
 }
 `;
 
-// post: tonemap + bloom + vignette + FXAA-lite
-const POST_SHADER = `
-struct PostU { params : vec4f, grade : vec4f, fx : vec4f, fx2 : vec4f }; // x exposure, y bloomK, z time, w aspect · grade rgb · fx: speed, sun uv, sun vis · fx2: golden hour
+// the glow of lamps, flames and the sun, and the shafts of light from it: worked out on a picture a quarter as wide and
+// high (a sixteenth of the points), since a soft halo has no fine detail to lose. rgb the halo, a the shafts / 12
+const POST_VS = `
+struct PostU { params : vec4f, grade : vec4f, fx : vec4f, fx2 : vec4f }; // x exposure, y bloomK, z time, w aspect · grade rgb · fx: speed, sun uv, sun vis · fx2: golden hour, the part of the image in use x, y
 @group(0) @binding(0) var<uniform> pu : PostU;
 @group(0) @binding(1) var hdr : texture_2d<f32>;
 @group(0) @binding(2) var samp : sampler;
@@ -1581,37 +1612,33 @@ struct VSOut { @builtin(position) pos : vec4f, @location(0) uv : vec2f };
   o.uv = vec2f((p[vi].x + 1.0) * 0.5, 1.0 - (p[vi].y + 1.0) * 0.5);
   return o;
 }
-fn aces(x : vec3f) -> vec3f {
-  let a = 2.51; let b = 0.03; let c = 2.43; let d = 0.59; let e = 0.14;
-  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), vec3f(0.0), vec3f(1.0));
-}
 fn lum(c : vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
-fn hash(p : vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 43758.5453); }
+`;
+// the picture is drawn into the top left of its image, pu.fx2.yz of it each way (game.js: a smaller picture with nothing
+// made again); in.uv runs over the screen, so every look into the image goes through that part of it, never past its edge
+const GLOW_SHADER = POST_VS + `
 @fragment fn fs(in : VSOut) -> @location(0) vec4f {
   let dims = vec2f(textureDimensions(hdr));
   let px = 1.0 / dims;
-  let speed = pu.fx.x;
-  let q = in.uv - 0.5;
-  let r2 = dot(q, q);
-  var col = textureSampleLevel(hdr, samp, in.uv, 0.0).rgb;   // sharp: no fringe or speed blur
+  let S = pu.fx2.yz; let lim = S - 0.5 * px; let c0 = in.uv * S;
   // bloom: a dense golden-angle spiral of taps with a gaussian fall-off, so bright lamps get a smooth halo
   // instead of ring-shaped ghost copies; only really bright light (lamps, flames, the sun) blooms
   var bl = vec3f(0.0);
   var bw = 0.0;
-  let sc = dims.y / 900.0;
+  let sc = dims.y * S.y / 900.0;
   for (var i = 0; i < 36; i++) {
     let fi = f32(i) + 0.5;
     let rn = sqrt(fi / 36.0);
     let a = fi * 2.39996;
     let rr = rn * 14.0 * sc;
     let w = exp(-rn * rn * 3.0);
-    let s = textureSampleLevel(hdr, samp, in.uv + vec2f(cos(a), sin(a)) * px * rr, 0.0).rgb;
+    let s = textureSampleLevel(hdr, samp, min(c0 + vec2f(cos(a), sin(a)) * px * rr, lim), 0.0).rgb;
     let l = max(s.r, max(s.g, s.b));
     bl += min(s, vec3f(3.0)) * smoothstep(1.1, 2.4, l) * w;
     bw += w;
   }
-  col += bl / bw * 0.9 * pu.params.y;
-  // sun shafts: march toward the sun on screen, gather bright sky; and a few lens glints
+  var shafts = 0.0;
+  // sun shafts: march toward the sun on screen, gather bright sky
   if (pu.fx.w > 0.01) {
     let sp = pu.fx.yz;
     var sh = 0.0;
@@ -1620,10 +1647,37 @@ fn hash(p : vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 4
     var dec = 1.0;
     for (var i = 0; i < 20; i++) {
       uv += dlt;
-      let s = textureSampleLevel(hdr, samp, clamp(uv, vec2f(0.001), vec2f(0.999)), 0.0).rgb;
+      let s = textureSampleLevel(hdr, samp, min(clamp(uv, vec2f(0.001), vec2f(0.999)) * S, lim), 0.0).rgb;
       sh += smoothstep(1.2, 3.0, lum(s)) * dec;
       dec *= 0.93;
     }
+    shafts = sh;
+  }
+  return vec4f(bl / bw * 0.9 * pu.params.y, shafts / 12.0);
+}
+`;
+// post: tonemap + the glow + vignette + FXAA-lite
+const POST_SHADER = POST_VS + `
+@group(0) @binding(3) var glow : texture_2d<f32>;
+fn aces(x : vec3f) -> vec3f {
+  let a = 2.51; let b = 0.03; let c = 2.43; let d = 0.59; let e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), vec3f(0.0), vec3f(1.0));
+}
+fn hash(p : vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 43758.5453); }
+@fragment fn fs(in : VSOut) -> @location(0) vec4f {
+  let dims = vec2f(textureDimensions(hdr));
+  let px = 1.0 / dims;
+  let S = pu.fx2.yz; let lim = S - 0.5 * px; let c0 = in.uv * S;   // the part of the image the picture is in (GLOW_SHADER)
+  let speed = pu.fx.x;
+  let q = in.uv - 0.5;
+  let r2 = dot(q, q);
+  var col = textureSampleLevel(hdr, samp, min(c0, lim), 0.0).rgb;   // sharp: no fringe or speed blur
+  let gl = textureSampleLevel(glow, samp, min(c0, S - 0.5 / vec2f(textureDimensions(glow))), 0.0);
+  col += gl.rgb;
+  // the shafts of light, and a few lens glints
+  if (pu.fx.w > 0.01) {
+    let sp = pu.fx.yz;
+    let sh = gl.a * 12.0;
     let warm = mix(vec3f(1.0, 0.92, 0.78), vec3f(1.0, 0.62, 0.32), pu.fx2.x);
     col += warm * sh * 0.045 * pu.fx.w;
     let axis = vec2f(0.5) - sp;
@@ -1636,15 +1690,15 @@ fn hash(p : vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 4
   }
   // FXAA-lite
   let lC = lum(col);
-  let lN = lum(textureSampleLevel(hdr, samp, in.uv + vec2f(0.0, px.y), 0.0).rgb);
-  let lS = lum(textureSampleLevel(hdr, samp, in.uv - vec2f(0.0, px.y), 0.0).rgb);
-  let lE = lum(textureSampleLevel(hdr, samp, in.uv + vec2f(px.x, 0.0), 0.0).rgb);
-  let lW = lum(textureSampleLevel(hdr, samp, in.uv - vec2f(px.x, 0.0), 0.0).rgb);
+  let lN = lum(textureSampleLevel(hdr, samp, min(c0 + vec2f(0.0, px.y), lim), 0.0).rgb);
+  let lS = lum(textureSampleLevel(hdr, samp, min(c0 - vec2f(0.0, px.y), lim), 0.0).rgb);
+  let lE = lum(textureSampleLevel(hdr, samp, min(c0 + vec2f(px.x, 0.0), lim), 0.0).rgb);
+  let lW = lum(textureSampleLevel(hdr, samp, min(c0 - vec2f(px.x, 0.0), lim), 0.0).rgb);
   let lMax = max(lC, max(max(lN, lS), max(lE, lW)));
   let lMin = min(lC, min(min(lN, lS), min(lE, lW)));
   if (lMax - lMin > 0.12) {
     let dir = vec2f(-(lE - lW), lN - lS);
-    let soft = textureSampleLevel(hdr, samp, in.uv + normalize(dir + vec2f(1e-5)) * px * 1.2, 0.0).rgb;
+    let soft = textureSampleLevel(hdr, samp, min(c0 + normalize(dir + vec2f(1e-5)) * px * 1.2, lim), 0.0).rgb;
     col = mix(col, (col + soft) * 0.5, 0.65);
   }
   col = aces(col * pu.params.x * pu.grade.rgb);
@@ -1656,7 +1710,6 @@ fn hash(p : vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 4
   col = mix(col, col * mix(vec3f(1.02, 1.0, 0.97), vec3f(1.08, 0.97, 0.86), pu.fx2.x), smoothstep(0.45, 1.0, L));
   // vignette, flash, grain
   col *= 1.0 - r2 * 0.45;
-  col = mix(col, pu.fx2.yzw, 0.0);
   col += (hash(in.uv * dims + vec2f(pu.params.z * 61.0, 0.0)) - 0.5) * 0.025;
   return vec4f(col, 1.0);
 }
@@ -1865,7 +1918,7 @@ fn coinColour(in : VSOut) -> vec4f {   // w 0: the ray misses
     n = normalize(n * sqrt(1.0 - rr) + t2 * q.x + u2 * q.y);
   }
   let sun = normalize(u.sun.xyz);
-  let ndl = max(dot(n, sun), 0.0);
+  let lit = sunlit(in.wp - u.camTime.xyz, n); let ndl = max(dot(n, sun), 0.0) * lit;
   var alb = in.col;
   var em = in.em;
   if (in.cn.w > 0.5) {   // the rings of the course
@@ -1882,7 +1935,7 @@ fn coinColour(in : VSOut) -> vec4f {   // w 0: the ray misses
   }
   // wrapped diffuse and a soft bounce from the ground keep the shadow side readable as a rounded form
   let wrapd = max((dot(n, sun) + 0.25) / 1.25, 0.0);
-  var col = alb * (vec3f(0.36, 0.42, 0.52) * (0.55 + 0.45 * n.y) + vec3f(0.30, 0.26, 0.20) * max(-n.y, 0.0) * 0.6 + vec3f(1.25, 1.03, 0.80) * mix(ndl, wrapd, 0.35) * 1.5);
+  var col = alb * (vec3f(0.36, 0.42, 0.52) * (0.55 + 0.45 * n.y) + vec3f(0.30, 0.26, 0.20) * max(-n.y, 0.0) * 0.6 + sunCol() * mix(ndl, wrapd * lit, 0.35) * 1.5);
   let V = normalize(u.camTime.xyz - in.wp);
   let gl = in.gl;
   let H = normalize(sun + V);

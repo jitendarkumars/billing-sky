@@ -8,7 +8,7 @@ const root = path.join(__dirname, '..');
 // concatenate the sim sources and run them in this process via a temp file
 const { execFileSync } = require('child_process');
 const os = require('os');
-const mainSrc = ['math.js', 'noise.js', 'dem-data.js', 'water-data.js', 'valleys-data.js', 'valleys.js', 'dem.js', 'regions.js', 'circuits-data.js', 'circuits.js', 'physics.js', 'solid.js', 'models-data.js', 'deity-data.js', 'garden-data.js', 'kit-models.js', 'models.js', 'bodies.js', 'vehicles.js', 'autopilot.js', 'pilot.js', 'missions.js', 'endless.js', 'quests.js', 'people.js', 'env.js', 'weather.js', 'storms.js', 'trouble.js', 'wingclass.js', 'landing.js', 'shop.js', 'kashi.js', 'sites.js', 'monuments.js', 'modes.js', 'places.js', 'crew.js', 'encounters.js', 'feed.js', 'shots.js', 'bharat.js', 'seasons.js', 'coast.js', 'learn.js', 'journey.js', 'hubs.js', 'stops.js', 'stops2.js', 'stops3.js', 'stops4.js', 'scatter.js', 'fx.js', 'scan.js', 'binoculars.js', 'explore.js', 'indiamap-data.js', 'play.js', 'vijay.js', 'chal.js', 'fun.js', 'mandir.js', 'mandir2.js', 'aadar.js', 'utsav.js', 'utsav2.js', 'utsav3.js', 'khel.js', 'andar.js', 'andar2.js', 'raaz.js', 'raaz2.js', 'raaz3.js', 'garden.js', 'traffic.js', 'hud-phone.js', 'synth.js', 'space.js', 'radio.js', 'xc.js', 'comp.js', 'story.js', 'tandem.js', 'school.js', 'hike.js', 'aipilots.js', 'flights.js', 'i18n.js', 'tilt.js', 'wing.js', 'hero-data.js', 'character.js', 'world.js']
+const mainSrc = ['math.js', 'noise.js', 'dem-data.js', 'water-data.js', 'valleys-data.js', 'valleys.js', 'dem.js', 'regions.js', 'circuits-data.js', 'circuits.js', 'physics.js', 'solid.js', 'models-data.js', 'deity-data.js', 'garden-data.js', 'kit-models.js', 'models.js', 'bodies.js', 'vehicles.js', 'autopilot.js', 'pilot.js', 'missions.js', 'endless.js', 'quests.js', 'people.js', 'env.js', 'shade.js', 'power.js', 'weather.js', 'storms.js', 'trouble.js', 'wingclass.js', 'landing.js', 'shop.js', 'kashi.js', 'sites.js', 'monuments.js', 'modes.js', 'places.js', 'crew.js', 'encounters.js', 'feed.js', 'shots.js', 'bharat.js', 'seasons.js', 'coast.js', 'learn.js', 'journey.js', 'hubs.js', 'stops.js', 'stops2.js', 'stops3.js', 'stops4.js', 'scatter.js', 'fx.js', 'scan.js', 'binoculars.js', 'explore.js', 'indiamap-data.js', 'play.js', 'vijay.js', 'chal.js', 'fun.js', 'mandir.js', 'mandir2.js', 'aadar.js', 'utsav.js', 'utsav2.js', 'utsav3.js', 'khel.js', 'andar.js', 'andar2.js', 'raaz.js', 'raaz2.js', 'raaz3.js', 'garden.js', 'traffic.js', 'hud-phone.js', 'synth.js', 'space.js', 'radio.js', 'xc.js', 'comp.js', 'story.js', 'tandem.js', 'school.js', 'hike.js', 'aipilots.js', 'flights.js', 'i18n.js', 'tilt.js', 'wing.js', 'hero-data.js', 'character.js', 'world.js']
   .map(f => fs.readFileSync(path.join(root, 'source', f), 'utf8')).join('\n');
 const testBody = fs.readFileSync(__filename, 'utf8').split('// ==== RUN ====\n')[1];
 const tmp = path.join(os.tmpdir(), 'pg-test-run.js');
@@ -741,8 +741,8 @@ check('every place has a journal note', PLACES.every(p => PLACE_NOTES[p.name]), 
   const pad = jr.name; g.px = jr.x + 5; g.pz = jr.z; g.py = drawnHeight(g.px, g.pz) + 1.6; g.hvx = 0; g.hvz = 0; const s2 = run.score; questStep(g, run, 0.016);
   check('the helicopter lands on a helipad for points', jr.kind === 3 && run.score - s2 >= 2000, 'landed at ' + pad);
   // the day turns: dusk, then night with a dark grade, then morning again
-  envReset(16.2); const SUN0 = SUN[1];
-  check('16:12 keeps the original afternoon sun', Math.abs(SUN0 - 0.19) < 0.02, 'elevation ' + SUN0.toFixed(2));
+  const sunAt = h => { envReset(h); return SUN[1]; }, late = sunAt(17), SUN0 = sunAt(16.2);
+  check('by day the sun stands high enough for clear light and short shadows; from 17:00 it is the low golden one, with no jump between', sunAt(13) > 0.7 && SUN0 > 0.28 && SUN0 < 0.36 && Math.abs(late - 0.1) < 0.02 && [...Array(300)].every((_, i) => Math.abs(sunAt(8 + i / 30) - sunAt(8 + (i + 1) / 30)) < 0.02), '16:12 ' + SUN0.toFixed(2) + ', 17:00 ' + late.toFixed(2)); envReset(16.2);
   envReset(22); check('22:00 is night', env.night > 0.9 && env.grade[2] > env.grade[0], 'night ' + env.night.toFixed(2));
   envReset(12); check('noon is full day', env.night === 0 && env.grade[0] > 0.95, 'grade ' + env.grade[0].toFixed(2));
   envReset(16.2); envSetWeather(5); for (let i = 0; i < 60 * 30; i++) envStep(1 / 60, false);
@@ -3480,15 +3480,25 @@ async function offlineChecks() {
 }
 { // ---- grass to the horizon, and the traffic (garden.js, traffic.js)
   const P = PLACES.find(p => p.name === 'Hampi'), keepM = flow.mode; flow.mode = 'flight'; const s = landSpot(P.x, P.z - 250); g.px = s.x; g.pz = s.z; g.py = drawnHeight(s.x, s.z) + 1.2; g.state = 'walking'; gardenReset();
-  const t0 = performance.now(); grassStep(g.px, g.pz, 1, 1e9); const ms = performance.now() - t0, out = new Float32Array(GR_MAX * 12);
+  const t0 = performance.now(); grassStep(g.px, g.pz, 1, 1e9); const ms = performance.now() - t0, out = new Float32Array((GR_MAX + 1) * 12);
   const fill = h => [...grassFill(out, g.px, g.py, g.pz, Math.sin(h), 0, Math.cos(h), 0.8)];
   const a = fill(0), b = fill(Math.PI), c = fill(1.57), d = fill(-1.57);
   check('grass: it grows on every side of you, behind as well as ahead', [a, b, c, d].every(n => n[3] > 300), [a, b, c, d].map(n => n[3]).join(' ') + ' tufts, ' + Math.round(ms) + ' ms to grow it all');
-  let far = 0; fill(0); for (let i = 0; i < a[3]; i++) far = Math.max(far, Math.hypot(out[i * 12], out[i * 12 + 2])); check('grass: it reaches past 150 m, and there is room in the list', far > 150 && a[3] < GR_MAX, far.toFixed(0) + ' m');
+  let far = 0; fill(0); for (let i = 1; i <= a[3]; i++) far = Math.max(far, Math.hypot(out[i * 12], out[i * 12 + 2])); check('grass: it reaches past 150 m, and there is room in the list', far > 150 && a[3] < GR_MAX, far.toFixed(0) + ' m');
   const set = GR_SETS[0]; let bad = 0, wet = 0; for (const q of GR_SETS) for (let k = 0; k < q.N * q.N; k++) if (q.D[k * 9 + 4] > 0) { const x = q.D[k * 9], z = q.D[k * 9 + 2]; if (waterAt(x, z)) wet++; if (roadDist(x, z) < 4.5) bad++; } check('grass: none on water or on the road', !bad && !wet, bad + ' ' + wet);
   // walk 40 m: what stood 20 m ahead is still standing 20 m behind, in the same spot and the same size
   const o = []; for (let k = 0; k < set.N * set.N; k++) if (set.D[k * 9 + 4] > 0 && Math.hypot(set.D[k * 9] - g.px, set.D[k * 9 + 2] - g.pz - 12) < 4) o.push([k, set.D[k * 9], set.D[k * 9 + 2]]);
   g.pz += 18; grassStep(g.px, g.pz, 1, 1e9); check('grass: a tuft you walk past stays where it was', o.length > 5 && o.every(q => set.D[q[0] * 9] === q[1] && set.D[q[0] * 9 + 2] === q[2]), o.length + ' tufts');
+  // gathered again only now and then (the graphics card fades them and bends them away from you every frame)
+  const at = (x, y, z, h) => { grassFill(out, x, y, z, Math.sin(h), 0, Math.cos(h), 0.8); return grass.fresh; }, X = g.px, Y = g.py, Z = g.pz;
+  grassAt.x = 1e9; const f0 = at(X, Y, Z, 0), f1 = at(X, Y, Z, 0), f2 = at(X + 1, Y, Z, 0), hd = [out[0], out[1], out[2], out[8], out[9]], f3 = at(X + 3, Y, Z, 0), f4 = at(X + 3, Y, Z, 0.1), f5 = at(X + 3, Y, Z, 0.3);
+  check('🔋 grass: gathered again after 2 m or a turn of 12°, not every frame', f0 && !f1 && !f2 && f3 && !f4 && f5, [f0, f1, f2, f3, f4, f5].join());
+  check('🔋 grass: the graphics card is told where the camera and you are from where it was gathered', hd[0] === 1 && hd[1] === 0 && hd[2] === 0 && Math.abs(hd[3] - 0) < 1e-6 && Math.abs(hd[4] - 0) < 1e-6, hd.join());
+  // everything the camera sees is in a list gathered 1.9 m away and 11° off: nothing goes missing before it is gathered again
+  // (each tuft known by its ring, turn and size, copied unchanged from where it grew)
+  const seen = h => { grassAt.x = 1e9; at(X, Y, Z, h); const L = [], half = 0.8, ch = Math.cos(half), sh = Math.sin(half), fx = Math.sin(h), fz = Math.cos(h), small = grassAt.small; for (let i = 1; i <= grass.n[3]; i++) { const o = i * 12, dx = out[o], dy = out[o + 1], dz = out[o + 2], d = Math.hypot(dx, dz), al = dx * fx + dz * fz, sd = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - al * al)); if (d < GR_RIM[out[o + 8]] * small && sd * ch - al * sh <= 2.5) L.push(out[o + 8] + ':' + out[o + 3] + ':' + out[o + 4]); } return L; };
+  let miss = 0, tot = 0; for (const h of [0, 1.2, 2.5, -2]) { const want = seen(h); grassAt.x = 1e9; at(X + 1.4, Y + 0.3, Z - 1.3, h - 0.19); const have = new Set(); for (let i = 1; i <= grass.n[3]; i++) have.add(out[i * 12 + 8] + ':' + out[i * 12 + 3] + ':' + out[i * 12 + 4]); tot += want.length; miss += want.filter(k => !have.has(k)).length; }
+  check('🔋 grass: a list gathered 1.9 m back and 11° off still holds every tuft in view', tot > 1000 && miss === 0, miss + ' of ' + tot + ' missing');
   grassStep(g.px, g.pz, 200, 5); check('grass: none is worked out from high in the air', !grass.on && fill(0)[3] === 0);
   MDL.dyn.length = 0; traffic.S = null; const R0 = (trafficSite(SITES[siteIdx(P.x, P.z)]), traffic.L), V = R0[0].V[0], q = roadAt(R0[0], V.s = R0[0].len / 2);
   g.px = q[0] + 200; g.pz = q[1]; g.py = drawnHeight(g.px, g.pz) + 1.2; for (let t = 0; t < 20; t += 0.05) { MDL.dyn.length = 0; writeTraffic(g, t, 0.05); }
@@ -3666,6 +3676,8 @@ async function offlineChecks() {
     const made = {}; let at = 0; for (const ln of c.split('\n')) { const m = ln.match(/^(?:void|float|int|uint|bool|[iu]?vec[234]|mat4|W\w+) (W\w+)\(/); if (m) { if (made[m[1]]) off.push(k + ' twice ' + m[1]); made[m[1]] = 1; } at++; }
   }
   check('📱 both halves of every shader translate to WebGL 2, with nothing of the old language left in', !off.length, names.length * 2 + ' halves ' + off.slice(0, 4).join(' · '));
+  const cast = []; for (const k of ['PROP_SHADER', 'MODEL_SHADER', 'ACTOR_SHADER', 'DYN_SHADER']) { let c; try { c = L.wgslToGlsl(L.wgslParse(L.liteWGSL(sunCast(S[k]), 5000000)), 'vertex').code; } catch (e) { cast.push(k + ' ' + e.message); continue; } if (!/Wsh\.Wnear/.test(c) || /WshTex/.test(c)) cast.push(k); }
+  check('🌞 whatever throws a shadow is drawn again from the sun, without looking at the picture it is drawing', !cast.length && /ins\.c\.w > 0\.05/.test(sunCast(S.ACTOR_SHADER)), cast.join(' · '));
   const calls = n => (S.TERRAIN_SHADER.replace(/\/\/.*/g, '').match(new RegExp('\\b' + n + '\\(', 'g')) || []).length - 1;
   check('📱 ...the ground\'s big functions are each called from one place, so a phone is not handed a shader too long to build', calls('terrainH') === 2 && ['terrainHH', 'siteH', 'corridorH', 'valMix', 'kashiH', 'terrainN'].every(n => calls(n) === 1), ['terrainH', 'terrainHH', 'siteH', 'corridorH', 'valMix', 'kashiH', 'terrainN'].map(calls).join());
 }
@@ -3678,5 +3690,62 @@ async function offlineChecks() {
   const job = landmarksJob(true); let r = job.next(), steps = 0, half = false; while (!r.done) { steps++; if (SOL.n !== n || SOL.d.length !== n * 8 || SOL.grid.size !== squares) half = true; r = job.next(); }
   check('⏱️ built a slice at a time the world is the same, and the walls in use are swapped only when the new ones are whole', steps > 5 && !half && SOL.n === n && SOL.d !== once && SOL.d.every((v, i) => v === once[i]) && r.value.every((v, i) => v === near[i]) && JSON.stringify(MDL.list) === models, steps + ' slices');
   MDL.list = MC;
+}
+// ---- the sun's shadows (shade.js) ----
+{
+  const A = new Float64Array(9), D = new Float32Array(32), y = 0.4, k = Math.sqrt(1 - y * y), dir = [-0.9 * k, y, Math.sqrt(0.19) * k]; sunAxes(A, ...dir);
+  const dt = (i, j) => A[i] * A[j] + A[i + 1] * A[j + 1] + A[i + 2] * A[j + 2];
+  check('🌞 the sun\'s frame is square and looks along the sun to a quarter of a degree', [[0, 3], [0, 6], [3, 6]].every(q => Math.abs(dt(...q)) < 1e-9) && [0, 3, 6].every(i => Math.abs(dt(i, i) - 1) < 1e-9) && A[6] * dir[0] + A[7] * dir[1] + A[8] * dir[2] > Math.cos(0.005));
+  const at = (p, O) => [0, 1, 2].map(r => D[r] * (p[0] - O[0]) + D[4 + r] * (p[1] - O[1]) + D[8 + r] * (p[2] - O[2]) + D[12 + r]);
+  const O = [-131072, 40, 5000], C = [-131060, 38, 5010], top = [-131065, 50, 5003], foot = [top[0] - A[6] * 30, top[1] - A[7] * 30, top[2] - A[8] * 30]; sunMat(D, 0, A, O, C, 26, 2048, 400);
+  const u = at(top, O), v = at(foot, O), m = at(C, O);
+  check('🌞 a point and the spot its shadow falls on share one place in the picture, the point nearer the sun', Math.hypot(u[0] - v[0], u[1] - v[1]) * 26 < 0.005 && u[2] < v[2] && Math.abs((v[2] - u[2]) * 800 - 30) < 0.05 && Math.hypot(m[0], m[1]) < 0.002 && Math.abs(m[2] - 0.5) < 1e-4);
+  // walking: the square moves by whole texels, so an edge never crawls
+  const w = at(top, O).slice(0, 2); let whole = true; for (let i = 1; i < 40; i++) { const c = [C[0] + i * 0.037, 38, C[2] + i * 0.021], o = [O[0] + i * 0.0625, 40, 5000]; sunMat(D, 0, A, o, c, 26, 2048, 400); const q = at(top, o); for (const a of [0, 1]) { const t = (q[a] - w[a]) * 1024; if (Math.abs(t - Math.round(t)) > 0.02) whole = false; } }
+  check('🌞 the shadows stay still while you move', whole);
+  check('🌞 they are dark at noon, gone under storm cloud, in rain, high up and as the moon takes over', sunDark(0, 0.05, 0, 0) > 0.85 && sunDark(0, 1, 0, 0) === 0 && sunDark(0, 0.05, 0.7, 0) === 0 && sunDark(0, 0.05, 0, 1600) === 0 && sunDark(0.5, 0.05, 0, 0) === 0 && sunDark(1, 0.05, 0, 0) > 0.4);
+  let f = 220; const seen = new Set(); for (let h = 0; h < 900; h += 1) { f = sunFar(h, f); seen.add(f.toFixed(1)); } const up = f; for (let i = 0; i < 100; i++) f = sunFar(700 + (i % 2) * 20, f);
+  check('🌞 the wide square grows in a few steps as you climb and does not flicker between two', seen.size < 10 && up >= 900 && f === up && sunFar(0, up) < 300, [...seen].join());
+  const e = (x, y, z, r, near) => [0, x, y, z, 1, 1, 1, 0, 1, 1, 1, r, near || 0], near = MDL.near, dyn = MDL.dyn, size = sunSh.size, T = new Float32Array(120), R = new Uint32Array(MDL.names.length * 2); sunSh.size = 2048;
+  MDL.dyn = [e(0, 0, 0, 1)]; MDL.near = [e(5, 0, 5, 2), e(400, 0, 400, 5), e(A[6] * 200, A[7] * 200, A[8] * 200, 5), e(10, 0, 0, 2, 1), e(0, 0, 12, 0.01)];
+  const all = sunModels(T, R, 2, 10, A, [0, 0, 0], [0, 0, 0], 26, 700), few = sunModels(T, R, 0, 10, A, [0, 0, 0], [0, 0, 0], 26, 5); MDL.near = near; MDL.dyn = dyn; sunSh.size = size;
+  check('🌞 models cast when their shadow can reach the square, even from 200 m toward the sun; far or tiny ones are left out', all === 6 && few === 3, all + ' ' + few);
+  sunSh.src = [{ data: Float32Array.from([...[1, 0, 1], ...Array(9).fill(1), ...[900, 0, 1], ...Array(9).fill(1)]) }]; sunSh.boxAt = null; const g1 = sunBoxes(0, 0, 100), g2 = sunBoxes(5, 0, 100), n1 = sunSh.boxN, g3 = sunBoxes(880, 0, 100);
+  check('🌞 the boxes round you are gathered again only after you have moved on', g1 && !g2 && g3 && n1 === 1 && sunSh.boxN === 1 && sunSh.boxes[0] === 900); sunSh.src = []; sunSh.boxAt = null;
+}
+// ---- a cool phone (power.js) ----
+{
+  const old = (x, z, lod) => { const o = [], R = Math.ceil(MDL_FAR / MDL_CELL), cx = Math.floor(x / MDL_CELL), cz = Math.floor(z / MDL_CELL); for (let i = cx - R; i <= cx + R; i++) for (let j = cz - R; j <= cz + R; j++) { const a = MDL.grid.get(i + ',' + j); if (a) for (const e of a) if (Math.hypot(e[1] - x, e[3] - z) < (e[12] ? lod : Math.min(MDL_FAR, e[11] * 600)) + 45) o.push(e); } return o; };
+  const ML = MDL.list, MG = MDL.grid; mdlReset(); placeLandmarks(); mdlIndex();   // the whole of India's models (put back after)
+  let diff = 0, found = 0; const pub = PLACES.filter(p => !khojHome(p));
+  for (let k = 0; k < 160; k++) { const P = pub[(k * 7) % pub.length], x = P.x + Math.sin(k * 2.1) * 3000, z = P.z + Math.cos(k * 1.3) * 3000; for (const lod of [280, 700, 1000]) { const A = old(x, z, lod), B = mdlNear(x, z, lod); found += A.length; if (A.length !== B.length || A.some((e, i) => e !== B[i])) diff++; } }
+  check('🔋 the models near you are found by passing over whole cells out of reach, and they are the very same ones', diff === 0 && found > 1000, found + ' found, ' + diff + ' different');
+  MDL.list = ML; MDL.grid = MG; MDL.nx = 1e9;
+}
+{
+  const n = (hz, gfx, mode, touch, ease) => Math.round(hz / paceEvery(hz, gfx || 'auto', mode || 'flight', touch !== false, ease || 0));
+  check('🔋 a phone draws at 40 of 120, 45 of 90 and 30 of 60 pictures a second; Smooth takes them all; a computer is left alone', n(120) === 40 && n(90) === 45 && n(60) === 30 && n(120, 'sharp') === 40 && n(120, 'smooth') === 120 && n(120, 'auto', 'flight', false) === 120 && n(60, 'saver', 'flight', false) === 30 && n(30) === 30);
+  check('🔋 menus and the pause screen draw far fewer, and a warm phone steps down but never under 30', n(120, 'auto', 'title') === 20 && n(120, 'auto', 'pause') === 12 && n(60, 'smooth', 'debrief') === 12 && n(120, 'auto', 'flight', true, 1) === 30 && n(60, 'auto', 'flight', true, 1) === 30 && n(120, 'auto', 'pause', false) === 120);
+  for (const [hz, want] of [[120, 40], [90, 45], [60, 30]]) {
+    Object.assign(pace, { hz: 60, gaps: [], at: 0, last: 0, ease: 0 }); let drawn = 0, last = 0, odd = 0, seed = 7;
+    for (let k = 1; k <= hz * 12; k++) { seed = (seed * 16807) % 2147483647; const t = 100 + k / hz + (seed / 2147483647 - 0.5) * 0.0012; if (paceDue(t, 'auto', 'flight', true) && k > hz * 2) { drawn++; if (last && Math.abs(t - last - 1 / want) > 0.003) odd++; last = t; } }
+    check('🔋 at ' + hz + ' Hz the game finds the screen\'s rate by itself and draws evenly, ' + want + ' a second', Math.abs(drawn / 10 - want) < 0.5 && odd === 0, (drawn / 10).toFixed(1) + ', ' + odd + ' uneven');
+  }
+  Object.assign(pace, { hz: 60, gaps: [], at: 0, last: 0, n: 1, menu: false, ease: 0 });
+  const I = tileIndex(128), seen = new Set(); for (let k = 0; k < I.length; k += 3) seen.add([I[k], I[k + 1], I[k + 2]].sort((a, b) => a - b).join());
+  check('🔋 the ground in tiles is the whole ground, each triangle once', I.length === 128 * 128 * 6 && seen.size === 128 * 128 * 2);
+  // whatever a camera can see is in a tile that is drawn, at every height, heading and pitch
+  let lost = 0, drawn = 0, all = 0; const M = new Float32Array(16), out = []; let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 160; k++) {
+    const cx = -245000 + rnd() * 9000, cz = 47000 + rnd() * 9000, cy = 200 + rnd() * rnd() * 7000, a = rnd() * 6.283, e = (rnd() - 0.6) * 1.2, half = 64 * [20, 80, 320, 1280][k % 4], cell = half / 64;
+    mat4ViewProj(M, cx, cy, cz, Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e), 0, 1, 0, 1.2, 2.1, 0.5, 46000);
+    const ox = Math.round(cx / cell) * cell, oz = Math.round(cz / cell) * cell, inner = k % 4 ? [ox, oz, half / 4 * 0.96] : null, q = tilesSeen(M, ox, oz, half, inner, out), on = new Set(); for (let j = 0; j < q; j += 2) for (let t = 0; t < out[j + 1]; t++) on.add(out[j] + t); drawn += on.size; all += 256;
+    for (let p = 0; p < 300; p++) {
+      const x = ox + (rnd() * 2 - 1) * half, z = oz + (rnd() * 2 - 1) * half, y = rnd() * 8800; if (inner && Math.abs(x - ox) < inner[2] && Math.abs(z - oz) < inner[2]) continue;
+      const w = M[3] * x + M[7] * y + M[11] * z + M[15], u = M[0] * x + M[4] * y + M[8] * z + M[12], v = M[1] * x + M[5] * y + M[9] * z + M[13]; if (w <= 0 || Math.abs(u) > w || Math.abs(v) > w) continue;
+      if (!on.has(Math.floor((z - oz + half) / (half / 8)) * 16 + Math.floor((x - ox + half) / (half / 8)))) lost++;
+    }
+  }
+  check('🔋 only the ground in view is worked out, and nothing in view is left out', lost === 0 && drawn < all * 0.75, Math.round(drawn / all * 100) + '% of the tiles, ' + lost + ' lost');
 }
 offlineChecks().then(() => process.exit(failures ? 1 : 0), e => { console.log('FAIL  the offline checks stopped: ' + e.stack); process.exit(1); });

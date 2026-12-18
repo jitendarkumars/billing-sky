@@ -54,12 +54,12 @@ const GR_SETS = [0.7, 1.55, 4.1].map((step, q) => {
   o.sort((a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1]);
   return { q, step, N, rim: GR_RIM[q], at: o, I: new Int32Array(N * N).fill(1 << 30), J: new Int32Array(N * N), D: new Float64Array(N * N * 9), ci: 1 << 30, cj: 0, scan: 0 };
 });
-const GR_MAX = 14000, grass = { on: false, n: [0, 0, 0, 0] };
-function grassReset() { for (const s of GR_SETS) { s.I.fill(1 << 30); s.ci = 1 << 30; } }
+const GR_MAX = 14000, grass = { on: false, n: [0, 0, 0, 0], dirty: false, fresh: false };
+function grassReset() { for (const s of GR_SETS) { s.I.fill(1 << 30); s.ci = 1 << 30; } grass.dirty = true; }
 // what stands in one slot: x, y, z, turn, size (0 nothing), colour, flowers
 function grassSlot(s, k, i, j) {
   const D = s.D, o = k * 9, e = s.q * 17, x = (i + 0.1 + gdHash(i, j, e) * 0.8) * s.step, z = (j + 0.1 + gdHash(i, j, e + 1) * 0.8) * s.step, G = gardenGround(x, z, [0.6, 1.3, 3.3][s.q]);
-  s.I[k] = i; s.J[k] = j; D[o + 4] = 0;
+  s.I[k] = i; s.J[k] = j; D[o + 4] = 0; grass.dirty = true;
   if (!G || gdHash(i, j, e + 2) > G[0] * (0.45 + 1.1 * vnoise2(x * 0.06, z * 0.06))) return;
   if (garden.path && garden.path.stones.some(p => Math.abs(p.x - x) < 0.9 && Math.abs(p.z - z) < 0.9)) return;   // clear of the stepping stones
   // far off it takes on the colour of the ground it stands on, so the last of it melts away
@@ -79,23 +79,37 @@ function grassStep(x, z, agl, ms) {
     }
   }
 }
-// the tufts in view, ring by ring, 12 floats each from the camera: returns [near, middle, far, all]
+// the tufts in view, ring by ring, 12 floats each (from out[12] on): where it stands from the point they were gathered at x,y,z,
+// turn, size, r,g,b, ring, flowers. They are gathered again only when the view has moved 2 m or turned 12°, new grass has grown in
+// or half a second has gone by: the graphics card works out each frame how far each one is, how it fades and how it leans away from
+// you (GRASS_SHADER), from out[0..11]: the camera from that point, the reach of each ring, and you from that point.
+// Returns [near, middle, far, all]; grass.fresh says the tufts themselves are new this frame
+const grassAt = { x: 1e9, y: 0, z: 0, fx: 0, fy: 0, fz: 0, t: -1e9, play: false, small: 0 };
 function grassFill(out, cx, cy, cz, fx, fy, fz, half) {
-  const R = grass.n, play = typeof khelOn === 'function' && khelOn(); R[0] = R[1] = R[2] = R[3] = 0; if (!grass.on) return R;
-  const small = comfort.gfx === 'saver' || (typeof MDL_TOUCH !== 'undefined' && MDL_TOUCH) ? 0.6 : 1, ch = Math.cos(Math.min(1.5, half)), sh = Math.sin(Math.min(1.5, half)); let n = 0;
-  for (const s of GR_SETS) {
-    const rim = s.rim * small, D = s.D, n0 = n;
-    for (const a of s.at) {
-      const i = s.ci + a[0], j = s.cj + a[1], k = ((i % s.N) + s.N) % s.N + s.N * (((j % s.N) + s.N) % s.N); if (s.I[k] !== i || s.J[k] !== j) continue;
-      const o = k * 9; if (!D[o + 4]) continue; const dx = D[o] - cx, dy = D[o + 1] - cy, dz = D[o + 2] - cz, d = Math.hypot(dx, dz); if (d > rim) continue;
-      const al = dx * fx + dy * fy + dz * fz, sd = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - al * al)); if (sd * ch - al * sh > 2.5) continue;
-      if (n >= GR_MAX) break; if (play && khelIn(D[o], D[o + 2], true)) continue;   // a game's ground is bare (khel.js)
-      const p = n++ * 12; out[p] = dx; out[p + 1] = dy; out[p + 2] = dz; out[p + 3] = D[o + 3]; out[p + 4] = D[o + 4] * (1 - smoothstep(rim * 0.6, rim, d)) * (s.q === 2 ? smoothstep(14, 32, d) : s.q ? smoothstep(2, 7, d) : 1); out[p + 5] = D[o + 5]; out[p + 6] = D[o + 6]; out[p + 7] = D[o + 7];
-      out[p + 8] = s.q; out[p + 9] = D[o + 8]; out[p + 10] = g.px - cx - dx; out[p + 11] = g.pz - cz - dz;   // and where you are from it: it bends away
+  const R = grass.n, A = grassAt, play = typeof khelOn === 'function' && khelOn(); grass.fresh = false;
+  if (!grass.on) { R[0] = R[1] = R[2] = R[3] = 0; A.x = 1e9; return R; }
+  const small = comfort.gfx === 'saver' || (typeof MDL_TOUCH !== 'undefined' && MDL_TOUCH) ? 0.6 : 1, now = performance.now() / 1000;
+  if (Math.hypot(cx - A.x, cy - A.y, cz - A.z) > 2 || fx * A.fx + fy * A.fy + fz * A.fz < 0.978 || now - A.t > 0.5 || grass.dirty && now - A.t > 0.2 || play !== A.play || small !== A.small) {
+    A.x = cx; A.y = cy; A.z = cz; A.fx = fx; A.fy = fy; A.fz = fz; A.t = now; A.play = play; A.small = small; grass.dirty = false; grass.fresh = true;
+    const hw = Math.min(1.5, half + 0.25), ch = Math.cos(hw), sh = Math.sin(hw); let n = 0;   // a little wider than the view, for the turning and moving in between
+    for (const s of GR_SETS) {
+      const rim = s.rim * small + 2.5, D = s.D, n0 = n;
+      for (const a of s.at) {
+        const i = s.ci + a[0], j = s.cj + a[1], k = ((i % s.N) + s.N) % s.N + s.N * (((j % s.N) + s.N) % s.N); if (s.I[k] !== i || s.J[k] !== j) continue;
+        const o = k * 9; if (!D[o + 4]) continue; const dx = D[o] - cx, dy = D[o + 1] - cy, dz = D[o + 2] - cz; if (dx * dx + dz * dz > rim * rim) continue;
+        const al = dx * fx + dy * fy + dz * fz, sd = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - al * al)); if (sd * ch - al * sh > 4.5) continue;
+        if (n >= GR_MAX) break; if (play && khelIn(D[o], D[o + 2], true)) continue;   // a game's ground is bare (khel.js)
+        const p = ++n * 12; out[p] = dx; out[p + 1] = dy; out[p + 2] = dz; out[p + 3] = D[o + 3]; out[p + 4] = D[o + 4]; out[p + 5] = D[o + 5]; out[p + 6] = D[o + 6]; out[p + 7] = D[o + 7];
+        out[p + 8] = s.q; out[p + 9] = D[o + 8]; out[p + 10] = out[p + 11] = 0;
+      }
+      R[s.q] = n - n0;
     }
-    R[s.q] = n - n0;
+    R[3] = n;
   }
-  R[3] = n; return R;
+  out[0] = cx - A.x; out[1] = cy - A.y; out[2] = cz - A.z; out[3] = 0;
+  out[4] = GR_RIM[0] * small; out[5] = GR_RIM[1] * small; out[6] = GR_RIM[2] * small; out[7] = 0;
+  out[8] = g.px - A.x; out[9] = g.pz - A.z; out[10] = out[11] = 0;
+  return R;
 }
 // the stepping-stone path to a place: from about 95 m out to 26 m, wandering a little, on the clearest side of it
 function gardenPath(P) {

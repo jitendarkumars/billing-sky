@@ -3,8 +3,8 @@
 const SET_KEY = 'billing-sky.settings.v1';
 const SET_ROWS = [   // [key, label, what it does, [[value, button], ...]]
   ['lang', 'Language', 'Menus in Hindi: headings, buttons and labels (beta: a first translation, help text stays in English)', [['en', 'English'], ['hi', 'हिन्दी']]],
-  ['gfx', 'Graphics', 'Auto sharpens or softens with the frame rate · Sharp holds full detail · Battery saver draws fewer pixels at 30 fps',
-    [['auto', 'Auto'], ['sharp', 'Sharp'], ['saver', 'Battery saver']]],
+  ['gfx', 'Graphics', 'Auto keeps the device cool and adapts as you play · Smooth uses every frame the screen offers (a phone gets warm) · Sharp holds full detail · Battery saver draws fewer pixels at 30 fps',
+    [['auto', 'Auto'], ['smooth', 'Smooth'], ['sharp', 'Sharp'], ['saver', 'Battery saver']]],
   ['text', 'Text size', 'Menus, the phone and the lines people say to you', [[1, 'Normal'], [1.15, 'Large'], [1.3, 'Larger']]],
   ['motion', 'Motion', 'Reduced: no camera shake, and the menus stay still', [['full', 'Full'], ['calm', 'Reduced']]],
   ['eyes', 'Walking view', 'On foot: through your own eyes, the mouse turning your head · or from behind · C changes it as you walk', [[1, 'Eye level'], [0, 'From behind']]],
@@ -205,5 +205,5 @@ function phoneSettings() {
   show('<div class="panel brief phone">' + phoneBar() + '<h3>⚙ Settings</h3>' + settingsBody() + phoneFoot() + '</div>', phoneKeys(settingsKeys(() => { phone.app = 'settings'; phoneSettings(); })));
 }
 function settingsRender() { if (setView === 'phone' && phone.app === 'settings') phoneSettings(); else if (setView === 'title' && document.querySelector('#ui .settings')) settingsScreen(); }
-const settingsBadge = () => ({ auto: 'Auto', sharp: 'Sharp', saver: 'Saver' }[settings.gfx]) + ' · ' + (settings.sound ? '🔊' : '🔇') + (settings.music ? ' 🎵' : '');
+const settingsBadge = () => ({ auto: 'Auto', smooth: 'Smooth', sharp: 'Sharp', saver: 'Saver' }[settings.gfx]) + ' · ' + (settings.sound ? '🔊' : '🔇') + (settings.music ? ' 🎵' : '');
 pwaInit();

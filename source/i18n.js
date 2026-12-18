@@ -12,7 +12,7 @@ const HI = {
   // settings
   'Graphics': 'ग्राफ़िक्स', 'Text size': 'अक्षरों का आकार', 'Motion': 'हलचल', 'Flashes': 'चमक', 'Computer pilots': 'कंप्यूटर पायलट',
   'Sound': 'आवाज़', 'Music': 'संगीत', 'Nature sounds': 'प्रकृति की आवाज़ें', 'Directional sound': 'दिशा वाली आवाज़', 'Headphones': 'हेडफ़ोन', 'Speakers': 'स्पीकर', 'Vario beeps': 'वैरियो की बीप', 'Cruise': 'क्रूज़', 'Bir sky': 'बीड़ का आसमान', 'Tilt steering': 'झुकाकर मोड़ें', 'Rumble': 'कंपन',
-  'Language': 'भाषा', 'Auto': 'ऑटो', 'Sharp': 'साफ़', 'Battery saver': 'बैटरी बचत', 'Normal': 'सामान्य', 'Large': 'बड़ा', 'Larger': 'और बड़ा',
+  'Language': 'भाषा', 'Auto': 'ऑटो', 'Smooth': 'सहज', 'Sharp': 'साफ़', 'Battery saver': 'बैटरी बचत', 'Normal': 'सामान्य', 'Large': 'बड़ा', 'Larger': 'और बड़ा',
   'Easy mode': 'आसान मोड', 'Walking view': 'पैदल चलते समय नज़ारा', 'Eye level': 'अपनी आँखों से', 'From behind': 'पीछे से',
   'Full': 'पूरा', 'Reduced': 'कम', 'Soft': 'हल्का', 'On': 'चालू', 'Off': 'बंद', 'Game': 'खेल का', 'Real': 'असली', 'Flipped': 'उल्टा', 'Flying help': 'उड़ान में मदद', 'Strong': 'ज़्यादा', 'Gentle': 'हल्की',
   'App': 'ऐप', 'Install': 'इंस्टॉल करें', 'Save': 'सहेजें', 'Load': 'खोलें', 'Your logbook': 'आपकी लॉगबुक',

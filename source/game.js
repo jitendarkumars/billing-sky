@@ -301,13 +301,7 @@ async function initGPU() {
   for (let j = 0; j <= GRID_N; j++) for (let i = 0; i <= GRID_N; i++) {
     grid[gi++] = i / GRID_N * 2 - 1; grid[gi++] = j / GRID_N * 2 - 1;
   }
-  const gridIdx = new Uint32Array(GRID_N * GRID_N * 6);
-  let ti = 0;
-  for (let j = 0; j < GRID_N; j++) for (let i = 0; i < GRID_N; i++) {
-    const a = j * (GRID_N + 1) + i, b = a + 1, c = a + GRID_N + 1, d = c + 1;
-    gridIdx[ti++] = a; gridIdx[ti++] = c; gridIdx[ti++] = b;
-    gridIdx[ti++] = b; gridIdx[ti++] = c; gridIdx[ti++] = d;
-  }
+  const gridIdx = tileIndex(GRID_N);   // in tiles, so the ones out of view are left out (power.js)
   const gridBuf = device.createBuffer({ size: grid.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
   device.queue.writeBuffer(gridBuf, 0, grid);
   const gridIdxBuf = device.createBuffer({ size: gridIdx.byteLength, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST });
@@ -418,6 +412,7 @@ async function initGPU() {
   mdlIndex();
   const markBox = boxCells(marks), monBuf = mkStorage(markBox.data);
   game.boxCells = { trees: treeBox.cells, mon: markBox.cells };
+  sunSh.src = [treeBox, markBox, { data: mdlHouses(houses) }, flags, { data: people }]; sunSh.boxAt = null;   // what throws a shadow
 
   // windsocks: per sock two SO structs {pos vec4, kind vec4}: the pole, then the sock at the pole top
   const sockData = new Float32Array(SOCKS.length * 2 * 8);
@@ -460,7 +455,13 @@ async function initGPU() {
   // ---- pipelines ----
   const uboLayout = device.createBindGroupLayout({
     entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
-      { binding: 1, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } }],
+      { binding: 1, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'read-only-storage' } },
+      { binding: 2, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },   // the sun's shadows (shade.js)
+      { binding: 3, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
+      { binding: 4, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, sampler: { type: 'comparison' } }],
+  });
+  const castLayout = device.createBindGroupLayout({   // while that picture is being drawn it cannot be looked at
+    entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } }, { binding: 1, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } }, { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } }],
   });
   // the real ground of the site worlds (dem.js), levelled under the hubs first
   const mkDem = () => {
@@ -474,7 +475,11 @@ async function initGPU() {
       { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } },
       { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {} },
       { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+      { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: {} },
     ],
+  });
+  const glowLayout = device.createBindGroupLayout({
+    entries: [{ binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } }, { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {} }, { binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: {} }],
   });
   const instLayout = device.createBindGroupLayout({
     entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } }],
@@ -531,7 +536,7 @@ async function initGPU() {
   game.counts = { trees: trees.count, tea: tea.count, houses: houses.count, mon: marks.length / 12, people: 14, flags: flags.count };
 
   mdlInit(device, mkLayout2(uboLayout, instLayout), instLayout, mkShader(MODEL_SHADER), depthState);
-  game.grassData = new Float32Array(GR_MAX * 12); game.grassBuf = device.createBuffer({ size: GR_MAX * 48, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+  game.grassData = new Float32Array((GR_MAX + 1) * 12); game.grassBuf = device.createBuffer({ size: (GR_MAX + 1) * 48, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
   game.grassBG = device.createBindGroup({ layout: instLayout, entries: [{ binding: 0, resource: { buffer: game.grassBuf } }] });
   pipelines.grass = instancedPipeline(GRASS_SHADER, []);
   pipelines.sock = instancedPipeline(SOCK_SHADER, [{ arrayStride: 16, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x4' }] }]);
@@ -622,15 +627,20 @@ async function initGPU() {
 
   const skyMod = mkShader(SKY_SHADER);
   pipelines.sky = device.createRenderPipeline({
-    layout: mkLayout2(uboLayout, uboLayout),
+    layout: device.createPipelineLayout({ bindGroupLayouts: [uboLayout] }),
     vertex: { module: skyMod, entryPoint: 'vs' },
     fragment: { module: skyMod, entryPoint: 'fs', targets: [{ format: 'rgba16float' }] },
     primitive: { topology: 'triangle-list' },
-    depthStencil: { format: 'depth24plus', depthWriteEnabled: false, depthCompare: 'always' },
+    depthStencil: { format: 'depth24plus', depthWriteEnabled: false, depthCompare: 'less-equal' },
   });
-  const skyBG2 = device.createBindGroup({ layout: uboLayout, entries: [{ binding: 0, resource: { buffer: uniformBuf } }, { binding: 1, resource: { buffer: demBuf } }] });
-  game.skyBG2 = skyBG2;
 
+  const glowMod = mkShader(GLOW_SHADER);
+  pipelines.glow = device.createRenderPipeline({
+    layout: device.createPipelineLayout({ bindGroupLayouts: [glowLayout] }),
+    vertex: { module: glowMod, entryPoint: 'vs' },
+    fragment: { module: glowMod, entryPoint: 'fs', targets: [{ format: 'rgba16float' }] },
+    primitive: { topology: 'triangle-list' },
+  });
   const postMod = mkShader(POST_SHADER);
   pipelines.post = device.createRenderPipeline({
     layout: device.createPipelineLayout({ bindGroupLayouts: [postLayout] }),
@@ -638,17 +648,18 @@ async function initGPU() {
     fragment: { module: postMod, entryPoint: 'fs', targets: [{ format: fmt }] },
     primitive: { topology: 'triangle-list' },
   });
-  game.postLayout = postLayout;
+  game.postLayout = postLayout; game.glowLayout = glowLayout;
   makeTargets();
 
-  bg0 = device.createBindGroup({ layout: uboLayout, entries: [{ binding: 0, resource: { buffer: uniformBuf } }, { binding: 1, resource: { buffer: demBuf } }] });
-  game.bg0 = bg0;
+  sunInit(device, uniformBuf, castLayout, { inst: instLayout, obj: objLayout, dynVert, shader: mkShader });
+  const bind0 = b => { sunSh.bind(b); return device.createBindGroup({ layout: uboLayout, entries: [{ binding: 0, resource: { buffer: uniformBuf } }, { binding: 1, resource: { buffer: b } }, { binding: 2, resource: { buffer: sunSh.buf } }, { binding: 3, resource: sunSh.view }, { binding: 4, resource: sunSh.samp }] }); };
+  game.bg0 = bg0 = bind0(demBuf);
   // the sites, hubs and roads are built (worldTick): their boxes, the graded land and the road map go to the GPU
   game.worldUp = (box, n) => {
-    const land = mkDem(), boxes = mkStorage(box.data), bind = b => device.createBindGroup({ layout: uboLayout, entries: [{ binding: 0, resource: { buffer: uniformBuf } }, { binding: 1, resource: { buffer: b } }] });
-    game.boxCells.mon = box.cells; game.counts.mon = n;
+    const land = mkDem(), boxes = mkStorage(box.data);
+    game.boxCells.mon = box.cells; sunSh.src[1] = box; sunSh.boxAt = null; game.counts.mon = n;
     game.cubeBGs[3] = device.createBindGroup({ layout: instLayout, entries: [{ binding: 0, resource: { buffer: boxes } }] });
-    game.skyBG2 = bind(land); game.bg0 = bg0 = bind(land);
+    game.bg0 = bg0 = bind0(land);
     device.queue.onSubmittedWorkDone().then(() => { demBuf.destroy(); monBuf.destroy(); });
   };
   game.uniformData = new Float32Array(64);
@@ -664,9 +675,17 @@ async function initGPU() {
 // scaled down when frames run long ----
 const RS_MAX = (window.devicePixelRatio || 1) >= 1.75 ? 1 : 1.5;
 let renderScale = RS_MAX;
+// the canvas and the images behind it are made at the biggest size the graphics setting allows, and only made again when the window
+// or the setting changes: a smaller picture (adaptResolution) is drawn into the top left of them (picSize), as making images anew
+// holds a frame up by a tenth of a second
+const canvasScale = () => comfort.gfx === 'saver' ? ((window.devicePixelRatio || 1) >= 2 ? 0.6 : 0.9) : rsTop();
+function picSize() {
+  const k = Math.min(1, renderScale / canvasScale());
+  game.vw = Math.max(1, Math.round(canvas.width * k)); game.vh = Math.max(1, Math.round(canvas.height * k));
+}
 function fitCanvas() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  let w = Math.max(320, Math.floor(innerWidth * dpr * renderScale)), h = Math.max(180, Math.floor(innerHeight * dpr * renderScale));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), cs = canvasScale();
+  let w = Math.max(320, Math.floor(innerWidth * dpr * cs)), h = Math.max(180, Math.floor(innerHeight * dpr * cs));
   const k = Math.min(1, Math.sqrt(5000000 / (w * h)));
   w = Math.floor(w * k); h = Math.floor(h * k);
   const changed = canvas.width !== w || canvas.height !== h;
@@ -674,13 +693,17 @@ function fitCanvas() {
   return changed;
 }
 function makeTargets() {
-  if (depthTex) { depthTex.destroy(); hdrTex.destroy(); }
+  if (depthTex) { depthTex.destroy(); hdrTex.destroy(); game.glowTex.destroy(); }
   depthTex = device.createTexture({ size: [canvas.width, canvas.height], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
   hdrTex = device.createTexture({ size: [canvas.width, canvas.height], format: 'rgba16float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
   game.depthView = depthTex.createView();
   game.hdrView = hdrTex.createView();
-  game.postBG = device.createBindGroup({ layout: game.postLayout, entries: [
+  game.glowTex = device.createTexture({ size: [Math.ceil(canvas.width / 4), Math.ceil(canvas.height / 4)], format: 'rgba16float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING });
+  game.glowView = game.glowTex.createView();
+  game.glowBG = device.createBindGroup({ layout: game.glowLayout, entries: [
     { binding: 0, resource: { buffer: postUniformBuf } }, { binding: 1, resource: game.hdrView }, { binding: 2, resource: sampler }] });
+  game.postBG = device.createBindGroup({ layout: game.postLayout, entries: [
+    { binding: 0, resource: { buffer: postUniformBuf } }, { binding: 1, resource: game.hdrView }, { binding: 2, resource: sampler }, { binding: 3, resource: game.glowView }] });
 }
 let resizeT = 0;
 addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { game.refit = true; }, 150); });
@@ -689,25 +712,29 @@ addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout((
 // going from sharp to soft and back
 let perfAcc = 0, perfN = 0, perfSlow = 0, perfTop = 9, perfWait = 0, perfHold = 60;
 function adaptResolution(dt) {
-  if (comfort.gfx !== 'auto' || document.hidden || dt <= 0 || dt > 0.25) return;   // Sharp and Battery saver hold their size
+  if (comfort.gfx === 'sharp' || comfort.gfx === 'saver' || pace.menu || document.hidden || dt <= 0 || dt > 0.25) return;   // Sharp and Battery saver hold their size
   perfAcc += dt; perfN++; if (perfWait > 0 && (perfWait -= dt) <= 0) perfTop = 9;
-  if (perfN < 120) return;
+  if (perfN < 120 && perfAcc < 3) return;
   const avg = perfAcc / perfN; perfAcc = 0; perfN = 0;
   const old = renderScale;
   // never below one pixel per screen point (sharp on Retina at half scale), and only after two slow spells in a row
   const dpr = Math.min(window.devicePixelRatio || 1, 2), floor = dpr >= 2 ? 0.6 : 0.9;
-  perfSlow = avg > 1 / 36 ? perfSlow + 1 : 0;
+  // where the frames are held back (pace), being late for them is the sign of a warm phone, long before the motion looks rough
+  const due = pace.n / pace.hz, held = pace.n > 1, top = rsTop();
+  perfSlow = avg > (held ? due * 1.18 : 1 / 36) ? perfSlow + 1 : 0;
   if (perfSlow >= 2 && renderScale > floor) { perfTop = renderScale - 0.05; perfWait = perfHold; perfHold = Math.min(960, perfHold * 2); renderScale = Math.max(floor, renderScale - 0.1); perfSlow = 0; }
-  else if (avg < 1 / 55 && renderScale < RS_MAX && renderScale + 0.1 < perfTop) renderScale = Math.min(RS_MAX, renderScale + 0.1);
-  if (old !== renderScale) game.refit = true;
+  else if (perfSlow >= 2) { if (sunSh.off) pace.ease = 1; sunSh.off = true; perfSlow = 0; }   // the smallest picture and still slow: the shadows go, then every 40th of a second becomes every 30th
+  else if (avg < (held ? due * 1.05 : 1 / 55) && renderScale < top && renderScale + 0.1 < perfTop) renderScale = Math.min(top, renderScale + 0.1);
 }
 
-// Settings · graphics: 'auto' adapts to the frame time, 'sharp' holds the full size, 'saver' renders smaller at 30 fps
+// Settings · graphics: 'auto' adapts to the frame time, 'smooth' does too and takes every frame the screen offers, 'sharp' holds
+// the full size, 'saver' renders smaller at 30 fps. On a phone Auto starts at four fifths of the size each way (two thirds of the points)
+const rsTop = () => MDL_TOUCH && comfort.gfx === 'auto' ? RS_MAX * 0.8 : RS_MAX;
 function gfxSet(mode) {
-  comfort.gfx = mode === 'sharp' || mode === 'saver' ? mode : 'auto';
+  comfort.gfx = mode === 'sharp' || mode === 'saver' || mode === 'smooth' ? mode : 'auto';
   const dpr = Math.min(window.devicePixelRatio || 1, 2), floor = dpr >= 2 ? 0.6 : 0.9;
-  renderScale = comfort.gfx === 'saver' ? floor : RS_MAX; comfort.fps = comfort.gfx === 'saver' ? 30 : 0;
-  perfAcc = 0; perfN = 0; perfSlow = 0; perfTop = 9; perfWait = 0; perfHold = 60;
+  renderScale = comfort.gfx === 'saver' ? floor : rsTop(); pace.ease = 0;
+  perfAcc = 0; perfN = 0; perfSlow = 0; perfTop = 9; perfWait = 0; perfHold = 60; sunSh.off = false;
   game.refit = true;
 }
 
@@ -719,7 +746,7 @@ function orbitLookEl(H) { const t = Math.max(0, Math.min(1, Math.log(Math.max(H,
 // how far out trees and houses are real models: less on Battery saver and on touch devices, and less again when frames run long
 const MDL_TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const camFar = () => camY > 9000 ? 200000 : 46000;   // the far plane
-function mdlLod() { return comfort.gfx === 'saver' ? 280 : comfort.gfx === 'sharp' ? 1000 : Math.round((MDL_TOUCH ? 420 : 700) * (renderScale / RS_MAX)); }
+function mdlLod() { return comfort.gfx === 'saver' ? 280 : comfort.gfx === 'sharp' ? 1000 : Math.round((MDL_TOUCH ? 420 : 700) * (renderScale / rsTop())); }
 function spaceAlt() { return camY > 9000 ? camY - terrainHeight(camX, camZ) : 0; }
 function writeUniforms(aspect, time) {
   const u = game.uniformData;
@@ -748,8 +775,11 @@ function writeUniforms(aspect, time) {
   if (typeof mandirUniforms === 'function') mandirUniforms(u);   // inside a temple: lamplight, whatever the sky outside
   game.space = u[52];
   device.queue.writeBuffer(uniformBuf, 0, u, 0, 64);
+  const inside = typeof MD !== 'undefined' && MD.in, high = Math.max(0, camY - drawnHeight(camX, camZ));
+  sunPlace(device, camFX, camFZ, high, inside || u[52] > 0 ? 0 : sunDark(env.night, env.cloud, env.rain, high), inside ? 1 : 0);
   const p = game.postData;
-  p[0] = 1.0 + env.night * 0.2; p[1] = 0.55 + env.night * 0.35; p[2] = time; p[3] = aspect;
+  p[0] = 1.0 + env.night * 0.2 + 0.14 * smoothstep(0.12, 0.34, SUN[1]) * Math.max(0, 1 - env.night * 4) * (1 - env.cloud * 0.6);   // clear daylight is bright
+  p[1] = 0.55 + env.night * 0.35; p[2] = time; p[3] = aspect;
   p[4] = env.grade[0]; p[5] = env.grade[1]; p[6] = env.grade[2]; p[7] = 1;
   // speed feel: past ~110 km/h, and on every ride
   const spd = flow.endless ? (ride.on ? 0.9 : Math.max(0, Math.min(1, (g.airspeed - 30) / 22))) : 0;
@@ -762,7 +792,7 @@ function writeUniforms(aspect, time) {
     p[9] = nx * 0.5 + 0.5; p[10] = 0.5 - ny * 0.5; vis = Math.max(0, 1 - Math.max(Math.abs(nx), Math.abs(ny)) * 0.7) * (1 - env.night) * (1 - env.cloud * 0.7) * Math.min(1, SUN[1] * 6 + 0.3); }
   p[11] = vis;
   const hr = env.hour; p[12] = Math.max(0, 1 - Math.min(Math.abs(hr - 6.5), Math.abs(hr - 18)) / 2) * (1 - env.night * 0.5);
-  p[13] = p[14] = p[15] = 0;
+  p[13] = game.vw / canvas.width; p[14] = game.vh / canvas.height; p[15] = 0;   // the part of the images the picture is drawn in (picSize)
   if (typeof mandirPost === 'function') mandirPost(p);
   device.queue.writeBuffer(postUniformBuf, 0, p);
 }
@@ -788,12 +818,13 @@ function frame(now) {
   if (!game.ready) return;
   if (world.job && flow.mode !== 'title') worldFinish();   // started some other way than a button (a link, a replay)
   if (game.hold) { frame.lastT = 0; return; }   // the AI player is thinking: draw nothing, so the model gets the GPU; the fixed-step video skips the pause
-  if (comfort.fps && !scripted.on && frame.lastT && now * 0.001 - frame.lastT < 1 / comfort.fps - 0.004) return;   // battery saver: every other frame at 60 Hz
-  if (game.refit) { game.refit = false; if (fitCanvas()) makeTargets(); }   // a new size wipes the canvas, so only just before it is drawn again
+  if (!scripted.on && !game.fixedStep && !paceDue(now * 0.001, comfort.gfx, flow.mode, MDL_TOUCH)) return;   // a phone draws every second or third time its screen asks (power.js)
+  if (game.refit) { game.refit = false; if (fitCanvas()) makeTargets(); }
+  picSize();   // a new size wipes the canvas, so only just before it is drawn again
   const time = now * 0.001;
   let dt = Math.max(0, Math.min(0.1, time - (frame.lastT || time)));
   if (game.fixedStep) dt = 1 / 60;   // the agent's recorder: every drawn frame is exactly 1/60 s of game time, so captures play back smooth
-  frame.lastT = time;
+  frame.lastT = time; frame.dt = dt;
   if (scripted.on && !scripted.done) {
     // deterministic fixed timestep driven by autopilot
     dt = 1 / 60;
@@ -897,7 +928,10 @@ function frame(now) {
   if (onFoot) { walkPoseIn.phase = g.walkPhase; walkPoseIn.spd = Math.abs(g.walkV) / 2.8; walkPoseIn.air = g.air; walkPoseIn.veh = g.state === 'vehicle' ? (g.veh === VEH.BOAT && !g.craft ? 10 : g.veh) : funSeated() && fun.on.F.engine === 'path' ? 3 : 0; walkPoseIn.turn = flyIn.steer || 0;
     if (g.state === 'vehicle' && g.veh === VEH.JET) walkPoseIn.spd = Math.max(0, g.py - 1.2 - floorAt(g.px, g.pz, g.py - 1.2, true)) / 2.8;   // the legs hang once off the ground
     if (g.state === 'vehicle' && g.veh === VEH.SKATE) walkPoseIn.spd = g.air > 0 ? 0.3 : Math.min(1.6, g.vspd / 6); }
-  buildCharacter(g.brakePos, (input.a || input.d) ? (input.a ? 1 : 0) - (input.d ? 1 : 0) : flyIn.steer, time, onFoot ? walkPoseIn : null, hang);
+  // the pilot is posed and its shape worked out only when it can be seen: not inside a plane, a rocket or a helicopter, not in a shot
+  // taken without them, nor from 600 m off, where it is a pixel (the last pose stands in; the camera is where it was a frame ago)
+  game.pilotOff = (shot.on && !shot.r.p) || (g.state === 'vehicle' && (g.veh === VEH.PLANE || g.veh === VEH.ROCKET || g.veh === VEH.HELI)) || !shot.on && !photo.on && Math.hypot(camX - g.px, camY - g.py, camZ - g.pz) > 600;
+  if (!game.pilotOff) buildCharacter(g.brakePos, (input.a || input.d) ? (input.a ? 1 : 0) - (input.d ? 1 : 0) : flyIn.steer, time, onFoot ? walkPoseIn : null, hang);
   updateCamera(dt, time);
 
   const aspect = canvas.width / canvas.height;
@@ -934,7 +968,7 @@ function frame(now) {
   }
   device.queue.writeBuffer(game.wingBuf, 0, wi);
   device.queue.writeBuffer(game.lineBuf, 0, lineGPU);
-  for (let c = 0; c < CHAR_GROUPS; c++) if (charShow[c]) { const v = charGroupV[c]; device.queue.writeBuffer(game.charBuf, v[0] * 24, charInter, v[0] * 6, (v[1] - v[0]) * 6); }
+  if (!game.pilotOff) for (let c = 0; c < CHAR_GROUPS; c++) if (charShow[c]) { const v = charGroupV[c]; device.queue.writeBuffer(game.charBuf, v[0] * 24, charInter, v[0] * 6, (v[1] - v[0]) * 6); }
   drawnCam = [camX, camZ]; try { writeActors(g, run, time); } finally { drawnCam = null; }   // far actors sit on the coarse ground they are drawn on (noise.js)
   if (flow.endless && !game.space && !(shot.on && !shot.r.p) && !ride.on && !funSeated() && !(g.state === 'vehicle' && (g.veh === VEH.RAFT || g.veh === VEH.BOAT || g.veh === VEH.PLANE || g.veh === VEH.ROCKET || g.veh === VEH.TRAIN))) pilotShadow(g);
   game.stormPuffN = flow.endless ? writeStormPuffs(game.stormPuffData) : (PUFFS.length = PUFF_MARKS = 0);
@@ -948,24 +982,23 @@ function frame(now) {
   const cmdEnc = device.createCommandEncoder();   // not "enc": that is the encounters (encounters.js), used earlier in this function
   if (gpuQuerySet) cmdEnc.writeTimestamp(gpuQuerySet, 0);
 
+  // the sun's side of things first (shade.js): the same wing and pilot as below
+  const unseen = (shot.on && !shot.r.p) || (g.state === 'vehicle' && (g.veh === VEH.PLANE || g.veh === VEH.ROCKET || g.veh === VEH.HELI)), A = actorCount;
+  sunDraw(device, cmdEnc, p => {
+    if (unseen) return;
+    if (g.state !== 'walking' && g.state !== 'vehicle') { p.setVertexBuffer(0, game.wingBuf); p.setIndexBuffer(game.wingIdxBuf, 'uint32'); p.setBindGroup(1, game.objBG, [0]); p.drawIndexed(game.wingIdxCount); }
+    p.setVertexBuffer(0, game.charBuf); p.setIndexBuffer(game.charIdxBuf, 'uint32'); p.setBindGroup(1, game.objBG, [512]);
+    for (const q of charRanges) if (charShow[q.g]) p.drawIndexed(q.count, 1, q.first);
+  }, game.actorBG, flow.endless ? [A.rings, A.beams, ACTOR_MAX - A.solids, A.solids] : null);
+
   // HDR pass
   const pass = cmdEnc.beginRenderPass({
     colorAttachments: [{ view: game.hdrView, clearValue: { r: 0.1, g: 0.1, b: 0.15, a: 1 }, loadOp: 'clear', storeOp: 'store' }],
-    depthStencilAttachment: { view: game.depthView, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' },
+    depthStencilAttachment: { view: game.depthView, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' },
   });
+  pass.setViewport(0, 0, game.vw, game.vh, 0, 1);   // the picture's own size, in the top left of the image (picSize)
   pass.setBindGroup(0, game.bg0);
-  // sky
-  pass.setPipeline(pipelines.sky);
-  pass.setBindGroup(1, game.skyBG2);
-  pass.draw(3);
-  // terrain rings, far to near (each ring has its own dynamic uniform slot)
-  pass.setPipeline(pipelines.terrain);
-  pass.setVertexBuffer(0, game.gridBuf);
-  pass.setIndexBuffer(game.gridIdxBuf, 'uint32');
-  if (spaceAlt() < 30000) for (let r = RINGS.length - 1; r >= 0; r--) {   // above 30 km the Earth is drawn by the sky
-    pass.setBindGroup(1, game.ringBG, [r * 256]);
-    pass.drawIndexed(game.gridIdxCount);
-  }
+  // near to far: what stands in front is drawn first, so the ground and the sky behind it are never worked out
   // props (shader generates the cube lattice, no vertex buffer)
   const cubeBGs = game.cubeBGs, counts = game.counts;
   pass.setPipeline(pipelines.trees);
@@ -985,10 +1018,22 @@ function frame(now) {
   if (game.space < 0.5) {
     const n = grassFill(game.grassData, ORG.x, ORG.y, ORG.z, camFX, camFY, camFZ, viewHalf);
     if (n[3]) {
-      device.queue.writeBuffer(game.grassBuf, 0, game.grassData, 0, n[3] * 12); pass.setPipeline(pipelines.grass); pass.setBindGroup(1, game.grassBG);
-      for (let q = 0, at = 0; q < 3; at += n[q++]) if (n[q]) pass.draw(GR_VERTS[q], n[q], 0, at);
+      device.queue.writeBuffer(game.grassBuf, 0, game.grassData, 0, grass.fresh ? (n[3] + 1) * 12 : 12); pass.setPipeline(pipelines.grass); pass.setBindGroup(1, game.grassBG);   // the tufts only when gathered again; the first 12 floats every frame
+      for (let q = 0, at = 1; q < 3; at += n[q++]) if (n[q]) pass.draw(GR_VERTS[q], n[q], 0, at);
     }
   }
+  // terrain rings, near to far (each ring has its own dynamic uniform slot), only the tiles in view (power.js)
+  pass.setPipeline(pipelines.terrain);
+  pass.setVertexBuffer(0, game.gridBuf);
+  pass.setIndexBuffer(game.gridIdxBuf, 'uint32');
+  if (spaceAlt() < 30000) for (let r = 0, per = game.gridIdxCount / (TILES * TILES); r < RINGS.length; r++) {   // above 30 km the Earth is drawn by the sky
+    const at = r * 64, n = tilesSeen(vpMat, rod[at], rod[at + 1], rod[at + 2], r ? [rod[at + 4], rod[at + 5], rod[at + 6]] : null, game.tiles || (game.tiles = []));
+    if (n) pass.setBindGroup(1, game.ringBG, [r * 256]);
+    for (let q = 0; q < n; q += 2) pass.drawIndexed(game.tiles[q + 1] * per, 1, game.tiles[q] * per);
+  }
+  // sky: wherever nothing has been drawn yet
+  pass.setPipeline(pipelines.sky);
+  pass.draw(3);
   // windsocks: pole + sock, per instance
   pass.setPipeline(pipelines.sock);
   pass.setVertexBuffer(0, game.sockLocalBuf);
@@ -1057,6 +1102,9 @@ function frame(now) {
 
   if (gpuQuerySet) cmdEnc.writeTimestamp(gpuQuerySet, 1);
 
+  // the glow, small
+  const gp = cmdEnc.beginRenderPass({ colorAttachments: [{ view: game.glowView, clearValue: { r: 0, g: 0, b: 0, a: 0 }, loadOp: 'clear', storeOp: 'store' }] });
+  gp.setViewport(0, 0, Math.ceil(game.vw / 4), Math.ceil(game.vh / 4), 0, 1); gp.setPipeline(pipelines.glow); gp.setBindGroup(0, game.glowBG); gp.draw(3); gp.end();
   // post to swapchain
   const post = cmdEnc.beginRenderPass({
     colorAttachments: [{ view: ctx.getCurrentTexture().createView(), clearValue: { r: 0, g: 0, b: 0, a: 1 }, loadOp: 'clear', storeOp: 'store' }],
@@ -1207,7 +1255,7 @@ function updateRunHUD() {
     hudCombo.textContent = run.combo > 1 ? '×' + Math.min(run.combo, 10) + ' combo' : '';
     hudCoins.textContent = '◉ ' + (run.coins + (run.coinsB || 0)) + '   ' + (run.dist / 1000).toFixed(1) + ' km';   // coinsB: banked early by the shop
     const agl = g.py - terrainHeight(g.px, g.pz);
-    hudAlt.style.height = Math.max(0, Math.min(100, agl / 6)) + '%';
+    const ah = Math.max(0, Math.min(100, agl / 6)).toFixed(0) + '%'; if (hudAlt.style.height !== ah) hudAlt.style.height = ah;   // a style written is a style worked out again
     hudAlt.className = agl < 120 ? 'low' : '';
     hudEn.style.height = (g.energy * 100).toFixed(0) + '%'; hudEn.className = g.climbing ? 'on' : '';
     // booster state: burning, recharging, or ready (B / 🚀)
@@ -1229,7 +1277,7 @@ function updateRunHUD() {
       hudArrow.style.opacity = Math.abs(a) > 0.35 || Math.abs(dy) > 25 ? '1' : '0.25';
     }
   }
-  if (bannerT > 0) { bannerT -= 1 / 60; if (bannerT <= 0) hudBanner.className = ''; }
+  if (bannerT > 0) { bannerT -= frame.dt; if (bannerT <= 0) hudBanner.className = ''; }
   // a low banner (a stamp, a card, a Kalam note) sits just above the hint lines at the bottom, however many lines they wrap
   // to, so its subtitle never runs behind them (a phone has its own place for it, near the top)
   if (hudBanner.classList.contains('low') && hudTip && !document.getElementById('touchpad')) {
@@ -1238,14 +1286,14 @@ function updateRunHUD() {
     hudBanner.style.bottom = Math.round(over ? Math.max(b, innerHeight - q.top + 14) : b) + 'px';
   } else if (hudBanner.style.bottom) hudBanner.style.bottom = '';
   if (frameN % 30 === 0) hudRegion.textContent = REGIONS[regionAt(g.pz, g.px)].name + ' · ' + Math.round(g.py - altOffset(g.px, g.pz)).toLocaleString('en-IN') + ' m' + (flow.endless ? '  ·  ' + envLabel() : '');
-  if (toastT > 0) { toastT -= 1 / 60; if (toastT <= 0) hudToast.className = ''; }
+  if (toastT > 0) { toastT -= frame.dt; if (toastT <= 0) hudToast.className = ''; }
   // screen flash (ring colour, red on hits, white on respawn)
   const fa = Math.min(0.6, run.flash * 0.6) * comfort.flash;
   if (fa > 0.005 || hudFx.style.opacity !== '0') {
     hudFx.style.opacity = fa > 0.005 ? fa.toFixed(3) : '0';
     if (fa > 0.005 && frameN % 3 === 0) hudFx.style.background = 'radial-gradient(ellipse at center, transparent 35%, rgb(' + (run.flashR * 255 | 0) + ',' + (run.flashG * 255 | 0) + ',' + (run.flashB * 255 | 0) + ') 100%)';
   }
-  if (frameN % 2 === 0) drawMinimap();
+  if (frameN % 2 === 0 && !/\b(exp|bino|photo|lensing)\b/.test(document.body.className)) drawMinimap();   // not while it is hidden (the styles in build.js)
   drawCompass();
 }
 // ---- minimap: heading-up, ~1.2 km radius; route line, rings (next one pulsing), eagles, cables, places ----
@@ -1273,7 +1321,7 @@ function quickTravel(kind) {
 }
 // ---- compass ribbon: cardinal points, the next route point and nearby places, scrolling with your heading ----
 const compassEl = document.getElementById('cstrip'), CW = 260;   // pixels per 90 degrees
-let compassT = 0;
+let compassT = 0, compassHTML = '';
 function drawCompass() {
   if (!compassEl || ++compassT % 3) return;
   const box = compassEl.parentElement.clientWidth || 400, hd = ((g.heading / DEG) % 360 + 360) % 360;   // heading: 0 = +z (north, as on the minimap), 90 = +x
@@ -1298,7 +1346,7 @@ function drawCompass() {
     if (used.some(([b2, w2]) => Math.abs(((b - b2 + 540) % 360) - 180) / 90 * CW < wPx + w2 + 8)) continue;
     used.push([b, wPx]); put(b, p.name, 'pl');
   }
-  compassEl.innerHTML = h;
+  if (h !== compassHTML) { compassHTML = h; compassEl.innerHTML = h; }   // the page is laid out again only when the strip has really changed
 }
 function drawMinimap() {
   mm.clearRect(0, 0, 168, 168);

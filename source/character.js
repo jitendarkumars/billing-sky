@@ -228,8 +228,9 @@ function pilotShadow(g) {
     const y = floorAt(x, z, on, true), gr = drawnHeight(x, z), flat = y > gr + 0.05, sx = flat ? 0 : (drawnHeight(x + r, z) - drawnHeight(x - r, z)) / (2 * r), sz = flat ? 0 : (drawnHeight(x, z + r) - drawnHeight(x, z - r)) / (2 * r);
     if (Math.abs(y - on) < 1.5) PUFFS.push([x, y + 0.035 + h * 0.004, z, r, r, 0, al, 0, 0, 0, sx, sz, 3]);
   };
-  const k = (1 - h / 60) * (h > 0.5 ? 0.75 : 1); lay(g.px, g.pz, wide * 1.25 + h * 0.06, (0.34 + 0.2 * day) * k);
-  if (h < 2 && SUN[1] > 0.08 && day > 0.1) { const l = Math.hypot(SUN[0], SUN[2]) || 1, L = Math.min(2.2, 1.5 * l / SUN[1]), dx = -SUN[0] / l, dz = -SUN[2] / l; for (let i = 1; i <= 9; i++) lay(g.px + dx * L * i / 9, g.pz + dz * L * i / 9, wide * (0.95 - i * 0.035), 0.13 * day * k); }
+  const real = sunSh.k * (h < 12 ? 1 : 0);   // the sun's own shadow of you is drawn (shade.js): only a soft touch of dark under the feet is left to add
+  const k = (1 - h / 60) * (h > 0.5 ? 0.75 : 1) * (1 - 0.55 * real); lay(g.px, g.pz, wide * 1.25 + h * 0.06, (0.34 + 0.2 * day) * k);
+  if (!real && h < 2 && SUN[1] > 0.08 && day > 0.1) { const l = Math.hypot(SUN[0], SUN[2]) || 1, L = Math.min(2.2, 1.5 * l / SUN[1]), dx = -SUN[0] / l, dz = -SUN[2] / l; for (let i = 1; i <= 9; i++) lay(g.px + dx * L * i / 9, g.pz + dz * L * i / 9, wide * (0.95 - i * 0.035), 0.13 * day * k); }
 }
 // brake 0..1, shift -1..1 (A = +1), t seconds (idle motion); walk: { phase, spd, air, veh, slope, turn } or null in the harness;
 // hang: { down, phase, v, ground } how far the legs are out of the pod

@@ -13,7 +13,7 @@ const WEATHERS = [
   ['Storm',     1.0, 0.45, 1.0, 2.4, '⛈'],
 ];
 // comfort and access (settings.js sets these): camera shake on/off, how bright flashes are, a frame cap, the graphics mode
-const comfort = { shake: 1, flash: 1, fps: 0, gfx: 'auto' };
+const comfort = { shake: 1, flash: 1, gfx: 'auto' };
 const env = {
   hour: 16.2,            // clock, 0..24
   w: 0, wNext: 0, wBlend: 1, wTimer: 200,
@@ -41,7 +41,8 @@ function envApply(dt) {
   env.night = Math.min(1, Math.max(0, (0.02 - el) / 0.14));
   env.dusk = Math.max(0, 1 - Math.abs(el - 0.07) / 0.12) * (1 - env.night);
   const az = SUN_AZ + (day - 0.75) * Math.PI;   // sweeps from the south-east in the morning to the north-west at dusk
-  let sy = Math.max(0.08, el), sx = Math.sin(az), sz = Math.cos(az);
+  // what you see of it stands higher by day (noon 0.76, 16:12 0.31), for clear light and short shadows; the low golden sun is as it was
+  let sy = Math.max(0.08, el) + Math.max(0, el - 0.1) * 1.35, sx = Math.sin(az), sz = Math.cos(az);
   if (env.night > 0.5) { sy = 0.45; sx = -sx; sz = -sz; }   // moonlight from the other side
   const l = Math.hypot(sx, sz) || 1, k = Math.sqrt(1 - sy * sy);
   SUN[0] = sx / l * k; SUN[1] = sy; SUN[2] = sz / l * k;

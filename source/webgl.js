@@ -4,7 +4,7 @@
 // game and one set of shaders. It sits under gpuLite (lite.js), which has already put the big number lists into textures. ----
 
 // ---- the translator: the part of WGSL this game's shaders use. Anything else stops it with an error (tools/test.js runs them all) ----
-const WG_GL = { f32: 'float', i32: 'int', u32: 'uint', bool: 'bool', vec2f: 'vec2', vec3f: 'vec3', vec4f: 'vec4', vec2i: 'ivec2', vec3i: 'ivec3', vec4i: 'ivec4', vec2u: 'uvec2', vec3u: 'uvec3', vec4u: 'uvec4', vec2b: 'bvec2', vec3b: 'bvec3', vec4b: 'bvec4', mat4x4f: 'mat4', mat3x3f: 'mat3', mat2x2f: 'mat2' };
+const WG_GL = { texture_depth_2d: 'sampler2DShadow', f32: 'float', i32: 'int', u32: 'uint', bool: 'bool', vec2f: 'vec2', vec3f: 'vec3', vec4f: 'vec4', vec2i: 'ivec2', vec3i: 'ivec3', vec4i: 'ivec4', vec2u: 'uvec2', vec3u: 'uvec3', vec4u: 'uvec4', vec2b: 'bvec2', vec3b: 'bvec3', vec4b: 'bvec4', mat4x4f: 'mat4', mat3x3f: 'mat3', mat2x2f: 'mat2' };
 const WG_SAME = { abs: 'abs', max: 'max', min: 'min', clamp: 'clamp', mix: 'mix', pow: 'pow', sin: 'sin', cos: 'cos', tan: 'tan', exp: 'exp', exp2: 'exp2', log: 'log', floor: 'floor', ceil: 'ceil', round: 'roundEven', fract: 'fract', sqrt: 'sqrt', sign: 'sign', step: 'step', smoothstep: 'w_smooth', normalize: 'normalize', reflect: 'reflect', cross: 'cross', fwidth: 'fwidth', asin: 'asin', acos: 'acos', atan: 'atan', atan2: 'atan' };   // the answer has the type of what goes in
 const WG_ONE = { dot: 1, length: 1, distance: 1 };   // the answer is one number
 function wgslParse(code) {
@@ -81,7 +81,7 @@ function wgslToGlsl(M, stage) {
     }
     if (e.k === 'make') return e.t;
     const n = e.n; if (WG_GL[n] || M.structs[n]) return n; if (M.fns[n]) return M.fns[n].r; if (WG_ONE[n]) return 'f32'; if (n === 'select') return join(e.args.slice(0, 2)); if (WG_SAME[n]) return join(e.args) === 'ai' && !/^(abs|max|min|clamp|sign)$/.test(n) ? 'f32' : join(e.args);
-    if (n === 'textureLoad' || n === 'textureSampleLevel') return 'vec4f'; if (n === 'textureDimensions') return 'vec2u'; if (n === 'any' || n === 'all') return 'bool'; throw new Error('wgsl: unknown call ' + n);
+    if (n === 'textureLoad' || n === 'textureSampleLevel') return 'vec4f'; if (n === 'textureSampleCompareLevel') return 'f32'; if (n === 'textureDimensions') return 'vec2u'; if (n === 'any' || n === 'all') return 'bool'; throw new Error('wgsl: unknown call ' + n);
   };
   const num = (v, t) => { if (/^0x/i.test(v)) return t === 'u32' && !/u$/.test(v) ? v + 'u' : v; const s = v.replace(/[fhui]$/, ''); if (t === 'f32') return /[.eE]/.test(s) ? s.replace(/\.$/, '.0').replace(/\.e/i, '.0e') : s + '.0'; return t === 'u32' ? s + 'u' : s; };
   const ex = (e, want) => {   // want: the type a bare whole number should take here
@@ -108,6 +108,7 @@ function wgslToGlsl(M, stage) {
     if (WG_SAME[n]) { const w = t === 'ai' ? want || 'i32' : t; return WG_SAME[n] + '(' + list(w) + ')'; }
     if (n === 'textureLoad') return 'texelFetch(' + ex(e.args[0]) + ', ' + ex(e.args[1]) + ', ' + ex(e.args[2], 'i32') + ')';
     if (n === 'textureSampleLevel') return 'textureLod(' + ex(e.args[0]) + ', ' + ex(e.args[2]) + ', ' + ex(e.args[3], 'f32') + ')';
+    if (n === 'textureSampleCompareLevel') return 'textureLod(' + ex(e.args[0]) + ', vec3(' + ex(e.args[2]) + ', ' + ex(e.args[3], 'f32') + '), 0.0)';   // the sampler is the texture's own here
     if (n === 'textureDimensions') return 'uvec2(textureSize(' + ex(e.args[0]) + ', 0))';
     return n + '(' + list() + ')';
   };
@@ -115,8 +116,8 @@ function wgslToGlsl(M, stage) {
   const arr = t => t.replace(/^array<(.*),\d+>$/, '$1');
   const constant = n => { const d = M.consts[n]; if (used.has('c ' + n)) return; used.add('c ' + n); if (!d.t) d.t = real(ty(d.e)); structure(arr(d.t)); out.push('const ' + gl(d.t) + ' W' + n + ' = ' + ex(d.e, d.t) + ';'); };
   const resource = n => {
-    const r = M.res[n]; if (used.has('r ' + n)) return; used.add('r ' + n); if (r.t === 'sampler') return; const id = r.g + '_' + r.b;
-    if (r.t === 'texture_2d') { out.push('uniform highp sampler2D W' + n + ';'); info.tex.push({ name: 'W' + n, g: r.g, b: r.b }); }
+    const r = M.res[n]; if (used.has('r ' + n)) return; used.add('r ' + n); if (/^sampler/.test(r.t)) return; const id = r.g + '_' + r.b;
+    if (/^texture/.test(r.t)) { out.push('uniform highp ' + (r.t === 'texture_2d' ? 'sampler2D' : 'sampler2DShadow') + ' W' + n + ';'); info.tex.push({ name: 'W' + n, g: r.g, b: r.b }); }
     else { structure(r.t); out.push('layout(std140) uniform B' + id + ' { W' + r.t + ' W' + n + '; };'); info.ubo.push({ name: 'B' + id, g: r.g, b: r.b }); }
   };
   const decl = d => { const t = d.t || real(ty(d.e)), e = d.e ? ex(d.e, t) : zero(t); structure(arr(t)); scopes[scopes.length - 1][d.n] = t; return (d.cst ? 'const ' : '') + gl(t) + ' W' + d.n + ' = ' + e; };
@@ -160,7 +161,7 @@ function glUsage() {   // the numbers WebGPU gives its flags, for browsers that 
   if (!g.GPUTextureUsage) g.GPUTextureUsage = { COPY_SRC: 1, COPY_DST: 2, TEXTURE_BINDING: 4, STORAGE_BINDING: 8, RENDER_ATTACHMENT: 16 };
   if (!g.GPUShaderStage) g.GPUShaderStage = { VERTEX: 1, FRAGMENT: 2, COMPUTE: 4 };
 }
-const GL_UNIT = (g, b) => g * 4 + b;   // where a group's binding sits among the texture units and uniform points
+const GL_UNIT = (g, b) => g * 5 + b;   // where a group's binding sits among the texture units and uniform points
 function glDevice(cv) {
   const gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); if (!gl) return null;
   glUsage();
@@ -181,13 +182,16 @@ function glDevice(cv) {
     return p;
   };
   const pass = d => {
-    const view = d.colorAttachments[0].view, c = d.colorAttachments[0].clearValue, ds = d.depthStencilAttachment, screen = view.canvas;
-    if (screen) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); }
+    const flat = !d.colorAttachments.length, ds = d.depthStencilAttachment, view = flat ? ds.view : d.colorAttachments[0].view, c = flat ? { r: 0, g: 0, b: 0, a: 0 } : d.colorAttachments[0].clearValue, screen = view.canvas;   // flat: only depth is drawn (the sun's shadows)
+    if (flat) {
+      if (!view.fbo) { view.fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, view.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, view.t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); } else gl.bindFramebuffer(gl.FRAMEBUFFER, view.fbo);
+      gl.viewport(0, 0, view.w, view.h);
+    } else if (screen) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); }
     else {
       if (!view.fbo || view.fboD !== (ds && ds.view)) { if (view.fbo) gl.deleteFramebuffer(view.fbo); view.fbo = gl.createFramebuffer(); view.fboD = ds && ds.view; gl.bindFramebuffer(gl.FRAMEBUFFER, view.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, view.t, 0); if (ds) gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, ds.view.rb); }
       else gl.bindFramebuffer(gl.FRAMEBUFFER, view.fbo); gl.viewport(0, 0, view.w, view.h);
     }
-    gl.clearColor(c.r, c.g, c.b, c.a); gl.depthMask(true); if (ds) gl.clearDepth(ds.depthClearValue); gl.clear(gl.COLOR_BUFFER_BIT | (ds ? gl.DEPTH_BUFFER_BIT : 0));
+    gl.clearColor(c.r, c.g, c.b, c.a); gl.depthMask(true); if (ds) gl.clearDepth(ds.depthClearValue); gl.clear((flat ? 0 : gl.COLOR_BUFFER_BIT) | (ds ? gl.DEPTH_BUFFER_BIT : 0));
     let P = null, V = null, I = null, iType = 0, iSize = 0, base = -1;
     const streams = b => {   // WebGL has no "base vertex": the streams are pointed further along instead
       if (b === base) return; base = b; const L = P.d.vertex.buffers && P.d.vertex.buffers[0]; let want = 0;
@@ -198,8 +202,9 @@ function glDevice(cv) {
       setPipeline(p) {
         if (P === p) return; P = ready(p); base = -1; if (cur !== p.prog) { gl.useProgram(p.prog); cur = p.prog; }
         gl.uniform2f(p.flip, screen ? 1 : -1, screen ? cv.height : 0); p.at = 0; gl.uniform1i(p.first, 0);
-        const D = p.d.depthStencil, B = p.d.fragment.targets[0].blend; gl.frontFace(screen ? gl.CCW : gl.CW);   // upside down turns every triangle round
+        const D = p.d.depthStencil, B = p.d.fragment && p.d.fragment.targets[0].blend; gl.frontFace(screen ? gl.CCW : gl.CW);   // upside down turns every triangle round
         if (D && ds) { gl.enable(gl.DEPTH_TEST); gl.depthFunc(CMP[D.depthCompare]); gl.depthMask(D.depthWriteEnabled); } else gl.disable(gl.DEPTH_TEST);
+        if (D && D.depthBias) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(D.depthBiasSlopeScale || 0, D.depthBias); } else gl.disable(gl.POLYGON_OFFSET_FILL);
         if (B) { gl.enable(gl.BLEND); gl.blendFuncSeparate(FAC[B.color.srcFactor], FAC[B.color.dstFactor], FAC[B.alpha.srcFactor], FAC[B.alpha.dstFactor]); } else gl.disable(gl.BLEND);
       },
       setBindGroup(g, G, off) {
@@ -208,11 +213,12 @@ function glDevice(cv) {
           if (r.buffer) { const o = (r.offset || 0) + (e.dyn ? off[k++] : 0); gl.bindBufferRange(gl.UNIFORM_BUFFER, u, r.buffer.b, o, r.size || r.buffer.size - o); } else if (r.t) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, r.t); }
         }
       },
+      setViewport(x, y, w, h) { gl.viewport(x, y, w, h); },   // (only into images, where the rows run as in WebGPU: the top left stays the top left)
       setVertexBuffer(_, b) { V = b; base = -1; },
       setIndexBuffer(b, f) { I = b; iType = f === 'uint32' ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT; iSize = f === 'uint32' ? 4 : 2; },
       draw(n, inst = 1, first = 0, from = 0) { if (!n || !inst) return; streams(0); if (P.at !== from) { P.at = from; gl.uniform1i(P.first, from); } gl.drawArraysInstanced(P.mode, first, n, inst); },
       drawIndexed(n, inst = 1, first = 0, b = 0, from = 0) { if (!n || !inst) return; streams(b); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, I.b); if (P.at !== from) { P.at = from; gl.uniform1i(P.first, from); } gl.drawElementsInstanced(P.mode, n, iType, first * iSize, inst); },
-      end() { if (ds && !screen) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); },   // the depth is done with: a phone need not write it out
+      end() { if (ds && !screen && !flat) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); },   // the depth is done with: a phone need not write it out
     };
   };
   const free = k => function () { if (this.fbo) gl.deleteFramebuffer(this.fbo); if (this.rb) gl.deleteRenderbuffer(this.rb); else if (k) gl.deleteTexture(this.t); else gl.deleteBuffer(this.b); };
@@ -226,6 +232,11 @@ function glDevice(cv) {
     createBuffer(d) { const b = { b: gl.createBuffer(), size: d.size, target: d.usage & GPUBufferUsage.INDEX ? gl.ELEMENT_ARRAY_BUFFER : d.usage & GPUBufferUsage.UNIFORM ? gl.UNIFORM_BUFFER : gl.ARRAY_BUFFER, destroy: free(0) }; gl.bindBuffer(b.target, b.b); gl.bufferData(b.target, d.size, d.usage & GPUBufferUsage.INDEX ? gl.STATIC_DRAW : gl.DYNAMIC_DRAW); return b; },
     createTexture(d) {
       const [w, h] = d.size, o = { w, h, format: d.format, destroy: free(1), createView() { return this; } };
+      if (/^depth/.test(d.format) && d.usage & GPUTextureUsage.TEXTURE_BINDING) {   // a depth picture the shaders read back, answering "nearer than this?" smoothed over four texels
+        o.t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + 15); gl.bindTexture(gl.TEXTURE_2D, o.t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, w, h);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        return o;
+      }
       if (/^depth/.test(d.format)) { o.rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, o.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); return o; }
       const f = FMT[d.format]; o.t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + 15); gl.bindTexture(gl.TEXTURE_2D, o.t); gl.texStorage2D(gl.TEXTURE_2D, 1, f[0], w, h);
       for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, f[3]); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
@@ -235,7 +246,7 @@ function glDevice(cv) {
     createBindGroup: d => ({ entries: d.entries.map(e => { const l = d.layout.entries.find(q => q.binding === e.binding); return { ...e, dyn: !!(l && l.buffer && l.buffer.hasDynamicOffset) }; }) }),
     createShaderModule: d => ({ code: d.code, tree: null, parse() { return this.tree || (this.tree = wgslParse(this.code)); } }),
     createRenderPipeline(d) {
-      const v = wgslToGlsl(d.vertex.module.parse(), 'vertex'), f = wgslToGlsl(d.fragment.module.parse(), 'fragment'), prog = gl.createProgram(), vs = shader(gl.VERTEX_SHADER, v.code), fs = shader(gl.FRAGMENT_SHADER, f.code);
+      const v = wgslToGlsl(d.vertex.module.parse(), 'vertex'), f = d.fragment ? wgslToGlsl(d.fragment.module.parse(), 'fragment') : { ubo: [], tex: [], code: '#version 300 es\nprecision mediump float;\nvoid main() {}\n' }, prog = gl.createProgram(), vs = shader(gl.VERTEX_SHADER, v.code), fs = shader(gl.FRAGMENT_SHADER, f.code);
       gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
       return { d, prog, vs, fs, ubo: [...v.ubo, ...f.ubo], tex: [...v.tex, ...f.tex], mode: d.primitive.topology === 'line-list' ? gl.LINES : gl.TRIANGLES, ok: false, at: 0 };
     },
