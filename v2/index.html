@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#16323d">
+<meta name="robots" content="noindex">
+<title>Billing Sky 2</title>
+<meta name="description" content="Paraglide over 115 places in India, from the Himalaya to Kanyakumari. A game in your browser.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316323d'/%3E%3Cpath d='M3 15C7 5 25 5 29 15 25 12 7 12 3 15Z' fill='%23f59a23'/%3E%3Cpath d='m6 14 10 11 10-11' fill='none' stroke='%23fff'/%3E%3C/svg%3E">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#16323d;color:#fff;overscroll-behavior:none}
+#boot{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:22px;background:linear-gradient(#2b6fa8,#8dbbd6 58%,#f3cf9d);font:600 17px/1.4 system-ui,sans-serif;transition:opacity .5s;text-align:center;padding:24px}
+#boot svg{width:min(62vw,300px);overflow:visible}#boot .w{animation:bob 3s ease-in-out infinite alternate;transform-origin:50% 90%}
+#line{display:flex;gap:7px}#line i{width:30px;height:32px;transform-origin:50% 0;transform:scaleY(.08);opacity:.35;transition:transform .45s cubic-bezier(.3,1.5,.5,1),opacity .3s}#line i.on{transform:none;opacity:1}
+#boot.gone{opacity:0;pointer-events:none}#boot button{font:inherit;color:#16323d;background:#ffc24b;border:0;border-radius:12px;padding:12px 22px}
+@keyframes bob{from{transform:rotate(-3deg)}to{transform:rotate(3deg) translateY(-5px)}}@media(prefers-reduced-motion:reduce){#boot .w{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Paragliding game"></canvas>
+<main id="ui"></main>
+<div id="boot" role="status"><svg viewBox="0 0 200 120" aria-hidden="true"><g class="w"><path d="m22 46 78 58 78-58M60 34l40 70 40-70M100 30v74" stroke="#fff9" fill="none"/><path d="M12 48C36-6 164-6 188 48 160 26 40 26 12 48Z" fill="#f59a23"/><path d="M52 16c14-6 26-8 34-8l-4 20c-12 .5-24 2-36 5Zm96 0c-14-6-26-8-34-8l4 20c12 .5 24 2 36 5Z" fill="#ffe08a"/><circle cx="100" cy="108" r="6" fill="#16323d"/></g></svg><div id="line"><i style="background:#2f6fbf"></i><i style="background:#fbf5e8"></i><i style="background:#d2402f"></i><i style="background:#3b8f4c"></i><i style="background:#f0b92f"></i></div><div id="say">Billing Sky</div></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

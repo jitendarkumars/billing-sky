@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Billing Sky 2",
+  "short_name": "Billing Sky 2",
+  "description": "Paraglide over 115 places in India, from the Himalaya to Kanyakumari.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#16323d",
+  "theme_color": "#16323d",
+  "lang": "en",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

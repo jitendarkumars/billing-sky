@@ -1,0 +1,26 @@
+{
+  "name": "billing-sky-2",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "bake": "node tools/bake-bir.mjs && node tools/bake-places.cjs && node tools/bake-rites.cjs && node tools/bake-insides.cjs",
+    "dev": "vite --host 127.0.0.1",
+    "check": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test \"tests/*.test.mjs\""
+  },
+  "dependencies": {
+    "@fontsource-variable/baloo-2": "5.3.1",
+    "@fontsource/hind": "5.3.1",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/three": "0.188.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  }
+}

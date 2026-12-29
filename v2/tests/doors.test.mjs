@@ -1,0 +1,13 @@
+// Standing by a temple, a fort or a festival, the game offers the way in; elsewhere it names the nearest one.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { Land, isHoly } from '../src/core/land.ts'; import { doorsOf, here } from '../src/game/doors.ts';
+const at = f => new URL('../public/' + f, import.meta.url), J = f => JSON.parse(readFileSync(at(f), 'utf8')), B = { ...J('rites/index.json'), halls: J('insides/index.json') }, site = id => new Land(new Uint8Array(gunzipSync(readFileSync(at(`places/${id}.bin.gz`))))).site;
+const places = new Map(), P = id => places.get(id) ?? places.set(id, site(id).places).get(id), stand = (id, i, off = 20) => { const s = P(id)[i], x = s.x + off, z = s.z; return here(P(id), doorsOf(id, P(id), B, x, z), x, z); };
+test('every festival, temple and hall is offered where it is', () => {
+  for (const f of B.fests) { if (f.p === 'bir') continue; assert.equal(stand(f.p, f.i).also?.id, 'f:' + f.id, f.id); }
+  for (const [l, k] of [[B.temples, 't:'], [B.halls, 'i:']]) for (const q of l) { if (q.p === 'bir' || !site(q.p)) continue; const O = stand(q.p, q.i, 1); assert.equal(O.bare, -1, q.id); assert.ok([O.door?.id, O.also?.id].includes(k + q.id), q.id); }
+});
+test('Ajmer Sharif offers the Urs and Puri offers Rath Yatra', () => { assert.equal(stand('hawa-mahal', 6).also.id, 'f:urs'); assert.equal(stand('hawa-mahal', 6).bare, -1); assert.equal(stand('puri', 0).also.id, 'f:rathyatra'); });
+test('a temple with a festival offers both', () => { const O = stand('meenakshi-temple', 0); assert.equal(O.door.i, 0); assert.equal(O.also.id, 'f:chithirai'); });
+test('a holy place, fort or palace with no way in names the nearest one that has', () => { const l = P('hawa-mahal'), i = l.findIndex(s => /Junagarh/.test(s.name)), O = stand('hawa-mahal', i); assert.equal(O.bare, i); assert.ok(O.next); assert.ok(!O.door && !O.also); });
+test('a place shown on two maps can be entered from both', () => { for (const [p, name, id] of [['hawa-mahal', /Mehrangarh/, 'mehrangarh-fort'], ['jodhpur', /Mehrangarh/, 'mehrangarh-fort'], ['hawa-mahal', /Chittorgarh/, 'vijay-stambh-chittorgarh'], ['mahakaleshwar', /Sanchi/, 'sanchi-stupa'], ['sanchi', /^Sanchi$/, 'sanchi-stupa']]) { const i = P(p).findIndex(s => name.test(s.name)), O = stand(p, i, 1); assert.equal(O.door?.id, 'i:' + id, p); assert.equal(O.bare, -1); } });
+test('Ajmer Sharif can be visited on any day, and joined for the Urs', () => { const O = stand('hawa-mahal', 6, 1); assert.equal(O.door.id, 'i:ajmer-sharif'); assert.equal(O.also.id, 'f:urs'); });

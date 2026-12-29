@@ -1,0 +1,13 @@
+Billing Sky 2: where the land and maps come from
+
+Heights: Copernicus DEM GLO-30. (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
+Water: ESA WorldCover 10 m 2021 v200. (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+True-size places (Jodhpur, Gandikota, Lonar, Chitrakote, Bhedaghat, Dzukou, Agatti, Lamayuru, Valley of Flowers, Panchgani, Neermahal, Reiek): roads, building outlines, names and shorelines are from OpenStreetMap. (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright. The place files made from it are available under the Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/, separately from the game's MIT code. Heights are from Copernicus DEM GLO-30 and land types from ESA WorldCover, as above and below. Where the map has no building outlines, houses are filled in along the roads and are not surveys. Landmarks are simple models.
+Outline of India: DataMeet India community maps, https://github.com/datameet/maps, CC BY 4.0.
+The data was changed: cut to small squares, made coarser, and shaped to fit the game. The buildings are simple models placed by hand and are not surveys.
+The land at Bir Billing is sculpted for the game.
+The main character: a model supplied by the maker of the game, made smaller and given joints for it.
+The man and the woman: made for the game with MPFB and the MakeHuman base body, skins, hair, brows, lashes, eyes and shoes, all released as CC0 by the MakeHuman community, http://www.makehumancommunity.org. The suit, helmet and pack are our own. They do not show real people.
+Temples and festivals: the rooms, streets and people are simple models made for the game. The customs and their reasons were written from public sources; festival dates for 2027 are calculated and can differ by a day or more from place to place.
+Live weather, when a player turns it on: Weather data by Open-Meteo.com, https://open-meteo.com, CC BY 4.0, simplified to six kinds of sky. Its free service is for non-commercial use.
+The narrator: a computer voice, recorded for the game with Kokoro-82M by hexgrad (voice hm_omega), https://huggingface.co/hexgrad/Kokoro-82M, Apache License 2.0. It is not the voice of a real guide, priest or presenter.

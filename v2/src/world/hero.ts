@@ -1,0 +1,32 @@
+// The main character: one skin over the pilot's own joints, so every pose of the game moves it.
+import * as THREE from 'three/webgpu';
+import { look, t } from './look.ts';
+
+export const WHO = ['young', 'man', 'woman'] as const; export type Who = (typeof WHO)[number]; const FILES: Record<Who, string> = { young: 'hero', man: 'man', woman: 'woman' };
+type Shape = (names: string[], far?: boolean) => THREE.BufferGeometry | null;
+/** `part` puts named parts together in one shape: body, shoe, and for the realistic people also feet, cap, pack, veil, hair, brow (and lashes) and tail (hair that hangs below a helmet) */
+export type Hero = { who: Who; part: Shape; map: THREE.Texture; joints: number[][]; ends: number[][]; tilak: number[] | null; skull: number[] | null; palms: number[][] | null };
+/** the file: a small header, then points, normals, picture places, joints, weights and triangles */
+export function unpackHero(raw: ArrayBuffer): Omit<Hero, 'map' | 'who'> & { n: number } {
+  const n0 = new DataView(raw).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, n0))) as { n: number; body: number; shoe: number; more?: [string, number][]; far?: [string, number][]; lo: number[]; hi: number[]; joints: number[][]; ends: number[][]; tilak?: number[]; skull?: number[]; palms?: number[][] }; let at = 4 + n0; const { n, lo, hi } = H, take = (bytes: number) => { const a = at; at += bytes; return a; };
+  const q = new Uint16Array(raw, take(n * 8), n * 4), pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = lo[k] + q[i * 4 + k] / 65535 * (hi[k] - lo[k]);
+  const s = new Int8Array(raw, take(n * 4), n * 4), nor = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nor[i * 3 + k] = s[i * 4 + k] / 127;
+  const at2 = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(nor, 3), uv: new THREE.BufferAttribute(new Uint16Array(raw, take(n * 4), n * 2), 2, true), skinIndex: new THREE.Uint16BufferAttribute(Uint16Array.from(new Uint8Array(raw, take(n * 4), n * 4)), 4), skinWeight: new THREE.Float32BufferAttribute(Float32Array.from(new Uint8Array(raw, take(n * 4), n * 4), x => x / 255), 4) };
+  const near = new Map<string, Uint16Array>(), far = new Map<string, Uint16Array>(); for (const [k, c] of [['body', H.body], ['shoe', H.shoe], ...H.more ?? []] as [string, number][]) near.set(k, new Uint16Array(raw, take(c * 2), c)); for (const [k, c] of H.far ?? []) far.set(k, new Uint16Array(raw, take(c * 2), c));
+  const part: Shape = (names, light = false) => { const from = light ? far : near, l = names.map(k => from.get(k)).filter(x => !!x) as Uint16Array[], size = l.reduce((a, x) => a + x.length, 0); if (!size) return null; const ix = new Uint16Array(size); let o = 0; for (const x of l) { ix.set(x, o); o += x.length; } const g = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(at2)) g.setAttribute(k, v); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g; };
+  return { n, part, joints: H.joints, ends: H.ends, tilak: H.tilak ?? null, skull: H.skull ?? null, palms: H.palms ?? null };
+}
+export async function loadHero(base: string, who: Who = 'young'): Promise<Hero> {
+  const at = (e: string) => new URL(`./models/${FILES[who]}.${e}`, base).href, file = async () => { const r = await fetch(at('bin.gz')); if (!r.ok) throw new Error('the character did not load'); const raw = await r.arrayBuffer(), b = new Uint8Array(raw); return unpackHero(b[0] === 0x1f && b[1] === 0x8b ? await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : raw);   /* some servers unpack it on the way */ };
+  const [h, map] = await Promise.all([file(), new THREE.TextureLoader().loadAsync(at('webp'))]); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = who === 'young' ? 2 : 4; return { ...h, who, map };
+}
+export type Dressed = { all: THREE.SkinnedMesh[]; wear(visit: boolean, bare: boolean, veiled: boolean, far: boolean): void; palm: THREE.Vector3[]; drop(): void };
+/** the skin, tied to the joints: hips, chest, head, right leg and shin, left ones, right arm and forearm, left ones */
+export function dressHero(h: Hero, bones: THREE.Object3D[]): Dressed {
+  const down = new THREE.Vector3(0, -1, 0), one = new THREE.Vector3(1, 1, 1), palm: THREE.Vector3[] = [], inv = h.joints.map((j, i) => { const a = new THREE.Vector3(...j as [number, number, number]), q = new THREE.Quaternion(); if (i > 2) q.setFromUnitVectors(down, new THREE.Vector3(...h.ends[i] as [number, number, number]).sub(a).normalize()); if (i > 10 && h.palms) palm.push(new THREE.Vector3(...h.palms[i - 11] as [number, number, number]).applyQuaternion(q.clone().invert())); return new THREE.Matrix4().compose(a, q, one).invert(); });   // how the limbs hang in the picture; the game's hang straight down
+  const sk = new THREE.Skeleton(bones as THREE.Bone[], inv), paint = (cut: boolean) => { const m = new THREE.MeshLambertNodeMaterial({ map: h.map }); m.emissiveNode = t.texture(h.map).rgb.mul(look.lamp); if (cut) { m.alphaTest = 0.14; m.transparent = true; m.depthWrite = true; m.side = THREE.DoubleSide; } return m; }, solid = paint(false), thin = paint(true);
+  const all: THREE.SkinnedMesh[] = [], make = (m: THREE.Material, names: string[], far = false) => { const g = h.part(names, far); if (!g) return null; const s = new THREE.SkinnedMesh(g, m); s.bind(sk, new THREE.Matrix4()); s.castShadow = m === solid || names.includes('hair'); s.frustumCulled = false; s.visible = false; all.push(s); return s; };
+  // one shape for each way of being dressed, so two draws are enough at any moment
+  const real = !!h.skull, fly = make(solid, ['body', 'shoe', 'cap', 'pack']), shod = real ? make(solid, ['body', 'shoe']) : fly, bare = make(solid, ['body', 'feet']), small = make(solid, ['body', 'shoe', 'cap', 'pack'], true) ?? fly, loose = make(thin, ['brow', 'tail']), hair = make(thin, ['brow', 'hair', 'tail']), tied = make(thin, ['brow', 'hair']), few = make(thin, ['brow', 'tail'], true) ?? loose, cloth = make(solid, ['veil']);
+  return { all, palm, wear(visit, no, veiled, far) { const a = !visit ? far ? small : fly : no ? bare : shod, b = !visit ? far ? few : loose : veiled && cloth ? tied : hair; for (const s of all) s.visible = s === a || s === b || s === cloth && visit && veiled; }, drop() { for (const s of all) { s.removeFromParent(); s.geometry.dispose(); } solid.dispose(); thin.dispose(); h.map.dispose(); sk.dispose(); } };
+}

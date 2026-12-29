@@ -1,0 +1,46 @@
+// The rescue jobs in the world: people waving, an orange cloth, a parcel under a small parachute, and the helicopter.
+import * as THREE from 'three/webgpu';
+import { makeRng } from '../core/land.ts';
+import type { Landing } from '../game/flight.ts';
+import { HOLD, JOBS, lay, LOOK, Rescue, type Job } from '../game/rescue.ts';
+import { JOB, W } from '../tales/rescue.ts';
+import { paint, Shape } from '../world/look.ts';
+import { btn, clock, icon, metres, put, row, stars, tx, type D, type Hooks, type Part } from './part.ts';
+const PIC = { find: 'eye', drop: 'aid', guide: 'thermal' } as const;
+export class RescuePart implements Part {
+  readonly id = 'rescue'; readonly icon = 'aid' as const; readonly name = W.name; readonly about = W.about; on = false; R: Rescue | null = null; private d: D; private X: Hooks; private job: Job = JOBS[0]; private g: THREE.Group | null = null; private men: THREE.Group[] = []; private arms: THREE.Mesh[] = []; private cloth: THREE.Mesh[] = []; private box!: THREE.Mesh; private heli!: THREE.Group; private rotor!: THREE.Mesh; private ring!: THREE.Mesh; private smoke!: THREE.InstancedMesh; private M = new THREE.Matrix4(); private got: { n: number; pts: number; t: number } | null = null;
+  constructor(d: D, X: Hooks) { this.d = d; this.X = X; }
+  private get S() { return this.d.save.more.rescue; }
+  badge() { return `${icon.star}${Object.values(this.S).reduce((a, b) => a + b, 0)}/${JOBS.length * 3}`; }
+  private build() {
+    if (this.g) return; const g = this.g = new THREE.Group(), m = paint(), add = (s: Shape, to: THREE.Object3D = g) => { const q = new THREE.Mesh(s.build(), m); q.castShadow = true; to.add(q); return q; }; this.d.scene.add(g);
+    for (let i = 0; i < 2; i++) { const o = new THREE.Group(), c = [0x2f7fd0, 0xd0452f][i]; add(new Shape().box(0.34, 0.8, 0.24, 0, 0, 0, 0x2b3347).box(0.46, 0.62, 0.28, 0, 0.8, 0, c).box(0.36, 0.5, 0.2, 0, 0.86, -0.24, 0x4b5b2e).ball(0.17, 0, 1.6, 0, 0xb77b56).ball(0.18, 0, 1.68, -0.03, c, 0.7), o); for (const x of [-0.3, 0.3]) { const a = add(new Shape().box(0.13, 0.66, 0.13, 0, 0, 0, c).ball(0.08, 0, 0.7, 0, 0xb77b56), o); a.position.set(x, 1.32, 0); this.arms.push(a); } o.scale.setScalar(2.6); g.add(o); this.men.push(o); }
+    for (let i = 0; i < 3; i++) this.cloth.push(add(new Shape().box(11, 0.12, 11, 0, 0, 0, 0xff7a1f).box(8, 0.14, 2.2, 0, 0.02, 0, 0xffffff).box(2.2, 0.14, 8, 0, 0.02, 0, 0xffffff)));
+    this.box = add(new Shape().box(1.3, 1, 1.3, 0, -0.5, 0, 0xf4f1e6).box(0.36, 1.04, 1.34, 0, -0.52, 0, 0xd9372b).box(1.34, 1.04, 0.36, 0, -0.52, 0, 0xd9372b).add(new THREE.SphereGeometry(2.6, 12, 5, 0, 6.283, 0, 1.25), 0xff8a2a, new THREE.Matrix4().makeTranslation(0, 2.4, 0))); this.heli = new THREE.Group(); add(new Shape().ball(1.7, 0, 1.9, 0.6, 0xd9372b, 0.86).ball(1.2, 0, 2.05, 1.5, 0x7fb6cf, 0.8).box(0.42, 0.5, 5.6, 0, 2.1, -3.6, 0xf4f1e6).box(0.12, 1.5, 0.8, 0, 2.2, -6.2, 0xd9372b).box(0.14, 0.14, 4, -1.1, 0, 0.4, 0x3a3f46).box(0.14, 0.14, 4, 1.1, 0, 0.4, 0x3a3f46).box(0.1, 0.9, 0.1, -1, 0.1, 1.2, 0x3a3f46).box(0.1, 0.9, 0.1, 1, 0.1, 1.2, 0x3a3f46).box(0.1, 0.9, 0.1, -1, 0.1, -0.6, 0x3a3f46).box(0.1, 0.9, 0.1, 1, 0.1, -0.6, 0x3a3f46).cyl(0.14, 0.14, 0.6, 0, 3.3, 0.2, 0x3a3f46), this.heli); this.rotor = add(new Shape().box(11, 0.07, 0.42, 0, 0, 0, 0x2a2d35).box(0.42, 0.07, 11, 0, 0, 0, 0x2a2d35), this.heli); this.rotor.position.set(0, 3.95, 0.2); this.heli.scale.setScalar(1.5); g.add(this.heli);
+    this.ring = new THREE.Mesh(new THREE.CylinderGeometry(LOOK, LOOK, 260, 56, 1, true), new THREE.MeshBasicNodeMaterial({ color: 0xffb52e, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false })); g.add(this.ring); this.smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertNodeMaterial({ color: 0xff8a3c, transparent: true, opacity: 0.55, depthWrite: false }), 12); this.smoke.frustumCulled = false; g.add(this.smoke);
+  }
+  act(v: string) { const [k, a] = v.split(' '); if (k === 'go') this.run(a); }
+  run(what: string) {
+    const j = JOBS.find(q => q.id === what); if (!j) { this.X.page('rescue'); return; } if (!this.X.go(j.place, 'rescue ' + j.id)) return; this.X.only(this); this.job = j; this.build(); this.on = true; this.X.lend(j.id === 'snowed-in' || j.id === 'long-night' ? { season: 'winter', kind: 'cloudy', hour: 'day' } : { kind: 'clear', hour: 'day' }); this.d.begin(); this.d.ui.toast(tx(JOB[j.id].s), icon.aid);
+  }
+  fresh() {
+    if (!this.on) return; const R = this.R = new Rescue(this.job, lay(this.d.L, this.job.acts, makeRng(this.job.id.length * 97 + 5)), this.d.L), { ui, sound } = this.d; this.got = null; R.onStep = a => { sound.beep('great'); ui.toast(tx(a === 'find' ? W.found : a === 'guide' ? W.heli : W.home), icon.aid); if (R.done) sound.bells(523, 659, 784); }; R.onDrop = (n, ok) => { ui.toast(put(ok ? W.hit : W.far, { d: metres(n) }), icon.aid); if (!ok) sound.beep('bad'); };
+    this.X.bare('rescue', R.spots.map(q => ({ x: q.x, z: q.z, r: 22 }))); const s = R.spots[0]; this.men.forEach((m, i) => m.position.set(s.x + (i ? 9 : -9), this.d.L.height(s.x + (i ? 9 : -9), s.z), s.z)); this.cloth.forEach((c, i) => { const q = R.spots[i]; c.visible = !!q && !(q.act === 'guide' && i > 0); if (q) { c.position.set(q.x, this.d.L.height(q.x, q.z) + 0.5, q.z); } });
+  }
+  get tool() { const R = this.R, p = this.d.p; return this.on && R?.spot?.act === 'drop' && p.mode === 'fly' && !R.parcels.some(q => !q.down) ? { t: tx(W.let), i: 'aid' as const } : null; }
+  press() { const p = this.d.p; if (!this.tool || !this.R) return false; if (this.R.drop(p.x, p.y, p.z, p.vx, p.vz)) this.d.sound.beep('tap'); return true; }
+  get target() { const R = this.R, s = R?.spot; return !s ? null : { x: s.cx, y: this.d.L.height(s.cx, s.cz) + (s.act === 'find' ? 60 : 4), z: s.cz }; }
+  update(time: number, dt: number) {
+    if (this.g) this.g.visible = this.on; const R = this.R; if (!this.on || !R || !this.g) return; const { p, ui } = this.d, live = this.d.live(); if (live && p.mode === 'fly' && !p.tow) R.tick(dt, p.x, p.y, p.z);
+    this.arms.forEach((a, i) => { a.rotation.z = (i % 2 ? -1 : 1) * (0.55 + Math.sin(time * 6 + i) * 0.28); }); const s = R.spot, q = R.parcels.at(-1); this.smoke.visible = !!s; if (s) { for (let n = 0; n < 12; n++) { const k = (n / 12 + time * 0.05) % 1, r = (1 + k * 6) * Math.min(1, (1 - k) * 4); this.smoke.setMatrixAt(n, this.M.makeScale(r, r, r).setPosition(s.x + 12 + k * k * 22 + Math.sin(n * 2.4 + time * 0.3) * k * 3, s.y + 1 + k * 55, s.z + 8 + Math.cos(n * 1.7) * k * 4)); } this.smoke.instanceMatrix.needsUpdate = true; } this.ring.visible = s?.act === 'find'; if (s?.act === 'find') this.ring.position.set(s.cx, this.d.L.height(s.cx, s.cz) + 60, s.cz); this.box.visible = !!q; if (q) { this.box.position.set(q.x, q.y + 0.5, q.z); this.box.scale.setScalar(1.5); }
+    const h = R.heli, last = R.spots.at(-1)!; this.heli.visible = this.job.acts.includes('guide') && h > 0; if (this.heli.visible) { const k = 1 - h, gy = this.d.L.height(last.x + 18, last.z + 14); this.heli.position.set(last.x + 18 + k * 900, gy + 1 + k * 260 + Math.sin(time) * k * 3, last.z + 14 + k * 500); this.heli.rotation.set(k * 0.12, Math.atan2(-900, -500), 0); this.rotor.rotation.y = time * 26; }
+    if (live && p.mode !== 'walk' && p.mode !== 'crash') { const say2 = s ? put(W.left, { s: tx(s.act === 'find' ? W.find : s.act === 'drop' ? W.drop : W.guide), t: clock(Math.ceil(R.left / 5) * 5) }) : tx(W.home); ui.drill({ t: tx(JOB[this.job.id].n), s: R.late && s ? tx(W.late) : say2, i: s ? PIC[s.act] : 'target', n: R.i, of: R.spots.length, part: s?.act === 'guide' ? R.hold / HOLD : 0 }); }
+  }
+  landed(l: Landing) { const R = this.R; if (!this.on || !R) return false; const n = R.stars(l.dist), was = this.S[this.job.id] ?? 0, pts = Math.max(0, n - was) * 60; if (n > was) this.S[this.job.id] = n; this.d.quest.earn(pts); this.d.keep(); this.got = { n, pts, t: R.t }; setTimeout(() => { if (!this.on || this.d.p.mode !== 'walk') return; this.d.ui.drill(null); if (n) this.d.sound.bells(523, 659, 784, 1047); this.X.page('rescue:done'); }, 1100); return true; }
+  stop() { if (!this.on) return; this.on = false; if (this.g) this.g.visible = false; this.R = null; this.X.bare('rescue', null); this.X.lend(null); this.d.ui.drill(null); this.X.stop(); }
+  title(a: string) { return a === 'done' && this.got ? tx(this.got.n ? W.won : W.not) : tx(W.name); }
+  html(a: string): string {
+    if (a === 'done' && this.got) { const g = this.got; return `<section class="won">${stars(g.n)}<p class="lead">${g.n ? put(W.wonS, { t: clock(g.t) }) : tx(W.notS)}</p>${g.pts ? `<p class="total">${icon.star}<b>+${g.pts}</b></p>` : ''}${btn('rescue go ' + this.job.id, tx(W.again), 'main', icon.wing)}${btn('open rescue', tx(W.more))}</section>`; }
+    return `<section><ol>${JOBS.map(j => { const q = JOB[j.id], n = this.S[j.id] ?? 0; return row({ cls: n ? 'done' : '', ic: n ? icon.check : icon.aid, t: tx(q.n), s: tx(q.s), end: `${n ? stars(n) : ''}<button class="btn${n ? '' : ' go'}" data-do="more" data-v="rescue go ${j.id}">${j.place === this.d.here ? tx(W.start) : put(W.go, { n: tx(q.from) })}</button>` }); }).join('')}</ol><p class="note">${tx(W.how)}</p><p class="note">${tx(W.sign)}</p></section>`;
+  }
+}

@@ -1,0 +1,4 @@
+// Choices that make the game easier to see, hear and play. Damaged or unknown values fall back to the usual ones.
+export const CHOICES = { text: ['1', '1.15', '1.3'], calm: ['off', 'on'], easy: ['off', 'on'], vario: ['on', 'off'], buzz: ['on', 'off'], tilt: ['off', 'on', 'flip'], view: ['far', 'near', 'eyes'], music: ['on', 'low', 'off'], nature: ['on', 'off'], radio: ['off', 'akash', 'raga', 'monsoon', 'crew'], voice: ['on', 'off'], guide: ['on', 'off'], mini: ['on', 'off'], start: ['wing', 'foot', 'board', 'cycle', 'scoot', 'bike', 'auto', 'jeep', 'car', 'hover'], who: ['young', 'man', 'woman'] } as const;
+export type Comfort = { [K in keyof typeof CHOICES]: (typeof CHOICES)[K][number] };
+export function comfort(v: unknown): Comfort { const q = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>; return Object.fromEntries(Object.entries(CHOICES).map(([k, l]) => [k, (l as readonly unknown[]).includes(q[k]) ? q[k] : l[0]])) as Comfort; }

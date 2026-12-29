@@ -15,6 +15,9 @@ Land anywhere and there is something to do:
 
 Play with friends: pass one phone round for a match, or join a room and challenge it. Rooms share positions, scores and fixed radio signals only. There is no free-text chat.
 
+## Version 2 (in progress)
+A rebuild with three.js and TypeScript lives in [v2/](v2/README.md): towns round the landmarks, more rides, a narrator in English and Hindi, and insides you can walk through. [Try the test version](https://depycfgeydzm3.cloudfront.net/v2/). It has its own credits in [v2/credits.txt](v2/credits.txt); its map files are under the Open Database License, not MIT.
+
 ## How it's made
 - **One page.** Every mountain, cloud and the cloth of the wing are made by code as you play; sound is synthesised.
 - **Raw WebGPU**, no three.js or engine, and no JavaScript allocations per frame. Where a phone or browser has no WebGPU, the same shaders are translated to **WebGL 2** on the spot.

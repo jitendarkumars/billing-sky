@@ -1,0 +1,30 @@
+node_modules/
+dist/
+artifacts/
+# made from the first game by tools/bake-places.cjs, bake-rites.cjs and bake-insides.cjs (about 45 MB)
+public/rites/
+public/insides/
+public/models/*
+public/places/*
+# ...but these cannot be made from it: Bir, the true-size places (map data, see credits.txt) and what they need
+!public/places/index.json
+!public/places/bir.bin.gz
+!public/places/jodhpur.bin.gz
+!public/places/gandikota.bin.gz
+!public/places/lonar.bin.gz
+!public/places/chitrakote.bin.gz
+!public/places/bhedaghat.bin.gz
+!public/places/dzukou.bin.gz
+!public/places/agatti.bin.gz
+!public/places/lamayuru.bin.gz
+!public/places/valley-of-flowers.bin.gz
+!public/places/panchgani.bin.gz
+!public/places/neermahal.bin.gz
+!public/places/reiek.bin.gz
+!public/models/clayfin.bin.gz
+!public/models/crag.bin.gz
+!public/models/man.*
+!public/models/woman.*
+!public/models/who-man.webp
+!public/models/who-woman.webp
+# the young flyer (hero.*, who-young.webp) is not in the repository: its maker's terms are not settled. Without it the plain pilot flies
